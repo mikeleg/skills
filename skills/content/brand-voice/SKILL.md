@@ -1,6 +1,6 @@
 ---
 name: brand-voice
-description: mikeleg's writing voice and the anti-AI final pass, as a shared reference for the skills that write text a person reads (reply-draft, analyze, kets-review, product-video). Use when another skill points here, or when the user asks to write or rewrite text "in my voice", "with my tone", "less AI", "humanize it", in Italian or English. Voice only: no colors, fonts or logo.
+description: mikeleg's writing voice and the anti-AI final pass, as a shared reference for the skills that write text a person reads (reply-draft, analyze, product-video). Use when another skill points here, or when the user asks to write or rewrite text "in my voice", "with my tone", "less AI", "humanize it", in Italian or English. Voice only: no colors, fonts or logo.
 ---
 
 # Brand voice

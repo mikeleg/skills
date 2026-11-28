@@ -1,6 +1,6 @@
 ---
 name: tdd
-description: Build one feature or fix one bug test-first in the red → green → refactor loop, with tests at agreed seams. Use when the user asks for TDD or test-first work on a single feature or bug fix, mentions "red-green-refactor", wants integration tests, or when implement reaches its build step. To take a whole slice, ticket or spec from its acceptance criteria to a reviewed commit, use implement instead.
+description: Build one feature or fix one bug test-first in the red → green → refactor loop, with tests at agreed seams. Use when the user asks for TDD or test-first work on a single feature or bug fix, mentions "red-green-refactor", wants integration tests, or when Matt Pocock's implement reaches its build step.
 ---
 
 # Test-Driven Development

@@ -19,7 +19,7 @@ Agent skills and Claude Code mods by mikeleg. The skills cover the path from an 
 /plugin install mikeleg-skills@mikeleg
 ```
 
-This installs every skill. Installed as a plugin, the skills are namespaced: `/mikeleg-skills:shape-it`, `/mikeleg-skills:implement` and so on. Claude also picks them up on its own when the request matches their description.
+This installs every skill. Installed as a plugin, the skills are namespaced: `/mikeleg-skills:shape-it`, `/mikeleg-skills:estimate` and so on. Claude also picks them up on its own when the request matches their description.
 
 To get a new version:
 
@@ -55,19 +55,19 @@ claude plugin install cruscotto --marketplace mikeleg/skills
 ## How the development skills fit together
 
 ```
-workspace-setup  →  shape-it  →  /to-spec  →  /to-tickets  →  (estimate)  →  implement  →  (bug?) tdd
+workspace-setup  →  shape-it  →  /to-spec  →  /to-tickets  →  (estimate)  →  /mattpocock-skills:implement  →  (bug?) tdd
    the repo          the backlog    the hours      one slice       one fix
 ```
 
 1. `workspace-setup` prepares the repo and `CLAUDE.md` once per project.
 2. `shape-it` plans the work as a wayfinder map of decision tickets (Matt Pocock's `mattpocock-skills` plugin), with fixed limits on grilling and tickets, in three profiles: `zero-spec`, `with-spec`, `feature`. When the map is clear, run `/to-spec` and `/to-tickets`.
 3. `estimate` (optional) turns the tickets into hours of agentic work, as a range per ticket and two totals, for a customer quote and for planning.
-4. `implement` takes one slice (`implement S1`) and turns its acceptance criteria into tests, code and a commit, running the `tdd` loop on each criterion; the review is a separate step.
+4. `/mattpocock-skills:implement` (Matt Pocock's `mattpocock-skills` plugin) takes a ticket or spec and builds it with `tdd`, reviews it with `code-review` and commits.
 5. `tdd` builds a feature or fixes a bug test-first, red → green → refactor.
-6. `kets-review` reviews a change for the design regressions it introduces. `codebase-design` is the shared vocabulary of `tdd`, `implement` and `kets-review`; `brand-voice` is the shared writing voice of the skills that write for a person.
-7. `analyze` reads a ticket or bug report and finds where the problem is, before `tdd` or `implement` fix it.
+6. `codebase-design` is the shared vocabulary of `tdd`; `brand-voice` is the shared writing voice of the skills that write for a person.
+7. `analyze` reads a ticket or bug report and finds where the problem is, before `tdd` or `/mattpocock-skills:implement` fix it.
 
-Each skill also works on its own: `implement` accepts any ticket or spec, `shape-it` works in a chat without a codebase.
+Each skill also works on its own: `shape-it` works in a chat without a codebase.
 
 ## Skills
 
@@ -75,13 +75,11 @@ Each skill also works on its own: `implement` accepts any ticket or spec, `shape
 
 | Skill | What it does | Requirements |
 | --- | --- | --- |
-| `workspace-setup` | Sets up a workspace for agent work on any stack: code repo, reference folder for raw sources, run/debug config and `CLAUDE.md` with real commands, on Azure DevOps, GitHub or local only. Checks that the workflow skills (`shape-it`, `estimate`, `implement`, `tdd`, `kets-review`, bundled `/simplify`, `/code-review`) are available and warns about the missing ones. | `git`. Optional: `az` with the azure-devops extension, or `gh`, to create repos and PRs. |
+| `workspace-setup` | Sets up a workspace for agent work on any stack: code repo, reference folder for raw sources, run/debug config and `CLAUDE.md` with real commands, on Azure DevOps, GitHub or local only. Checks that the workflow skills (`shape-it`, `estimate`, `tdd`, bundled `/simplify`, `/code-review`) are available and warns about the missing ones. | `git`. Optional: `az` with the azure-devops extension, or `gh`, to create repos and PRs. |
 | `shape-it` | Plans the work as a wayfinder map of decision tickets (Matt Pocock's `mattpocock-skills` plugin) with fixed limits on grilling and tickets, in three profiles: `zero-spec`, `with-spec`, `feature`. Then run `/to-spec` and `/to-tickets`. | Optional: `gh` or `az` to publish the backlog to GitHub Issues or Azure DevOps Boards. |
 | `estimate` | Estimates the agentic work time (hours of active Claude Code session, not human time) of the tickets from `/to-tickets`: min / probable / max per ticket from a Size it assigns, widened for open risks, plus analysis, setup, deploy and correction lines. Gives a probable total for planning and a prudent one for a customer quote, writes `estimate.md` next to `spec.md` (and optionally a `summary.md` for a reader who knows nothing about the project), can set `OriginalEstimate` on Azure DevOps work items or an `estimate:<h>h` label on GitHub issues, and suggests recalibrated values from logged actuals. Runs after `/to-tickets`. | Optional: `az` to read or update Azure DevOps work items, `gh` to label GitHub issues. |
-| `implement` | Implements a slice, spec or ticket test-first from its acceptance criteria, checks the result against the spec, simplifies it, guards the quality floor (no new suppressions, skipped tests or removed assertions) and commits. It doesn't review: run `/code-review` and `kets-review` yourself. | Claude Code (uses the `/simplify` skill when available). |
 | `tdd` | Builds a feature or fixes a bug test-first in the red → green → refactor loop: tests at agreed seams, one vertical slice at a time, refactor only on green. Adapted from Matt Pocock's `tdd` skill (MIT). | None. |
-| `codebase-design` | Shared vocabulary for designing deep modules (module, interface, seam, adapter, depth), where a vertical slice is a module, plus clean code rules for the code inside a module. Used by `tdd` and `implement`. Adapted from Matt Pocock's `codebase-design` skill (MIT). | None. |
-| `kets-review` | Reviews a change (diff, branch, PR or path), or on request the whole project's most-changed files, for the design regressions it introduces: spaghetti code and related smells, logic in the wrong place, duplicates of existing helpers, weaker types, pass-through wrappers, contradictions with the project's ADRs (`docs/adr/`) and glossary. Judges the change against the project's own architecture, so it works on any stack and on old codebases. With `--comment` it posts the report on the PR (GitHub or Azure DevOps). Complements `/code-review`. | None. Optional: `gh` or `az` to review a PR and comment on it. |
+| `codebase-design` | Shared vocabulary for designing deep modules (module, interface, seam, adapter, depth), where a vertical slice is a module, plus clean code rules for the code inside a module. Used by `tdd`. Adapted from Matt Pocock's `codebase-design` skill (MIT). | None. |
 | `analyze` | Analyzes a ticket, issue or bug report (Azure DevOps, GitHub, Jira or pasted text): cross-checks docs/wiki, code, git history and the database (read-only) to find where the problem is and propose the minimal fix. The answer is short and written for a person. | None to analyze pasted text. To read tickets: Azure CLI with the `azure-devops` extension, `gh`, or a connector for other trackers. |
 
 ### Work
@@ -95,7 +93,7 @@ Each skill also works on its own: `implement` accepts any ticket or spec, `shape
 
 | Skill | What it does | Requirements |
 | --- | --- | --- |
-| `brand-voice` | mikeleg's writing voice (direct, concrete, opinionated with humility), an Italian and English kill list of AI tells and a final pass. Shared reference read by `reply-draft`, `analyze`, `kets-review` and `product-video` before they write text for a person; also usable directly ("rewrite it in my voice"). | None. |
+| `brand-voice` | mikeleg's writing voice (direct, concrete, opinionated with humility), an Italian and English kill list of AI tells and a final pass. Shared reference read by `reply-draft`, `analyze` and `product-video` before they write text for a person; also usable directly ("rewrite it in my voice"). | None. |
 | `mikeleg-brand` | mikeleg's brand system: design principles, logo, palette with measured contrast, typography, CSS variables, Google Fonts import and Tailwind mapping for any visual artifact. For writing it points to `brand-voice`, the single copy of the voice. | None. |
 | `product-video` | Rules and recipes for building or revising a product promo video in Remotion: voice-over (Gemini TTS), music, highlights on app screenshots, CTA, sync and delivery checks. | Node.js with Remotion, ffmpeg, Python. Optional: Gemini API key (`GEMINI_API_KEY`) for the voice, Claude in Chrome for screenshots. |
 
@@ -107,7 +105,7 @@ Each skill also works on its own: `implement` accepts any ticket or spec, `shape
 
 Call him with `/kowalski:analisi 15307`, or just by name: `kowalski, analisi del 15307`.
 
-His commands run the skills in this repo: `/kowalski:pianifica` ([shape-it](#development)), `/kowalski:stima` ([estimate](#development)), `/kowalski:prepara` ([workspace-setup](#development)), `/kowalski:analisi` ([analyze](#development)), `/kowalski:implementa` ([implement](#development)), `/kowalski:review` ([kets-review](#development)), `/kowalski:email` ([reply-draft](#work)), `/kowalski:ore` ([log-task-hours](#work)), `/kowalski:video` ([product-video](#content)).
+His commands run the skills in this repo: `/kowalski:pianifica` ([shape-it](#development)), `/kowalski:stima` ([estimate](#development)), `/kowalski:prepara` ([workspace-setup](#development)), `/kowalski:analisi` ([analyze](#development)), `/kowalski:implementa` (Matt Pocock's `implement`), `/kowalski:email` ([reply-draft](#work)), `/kowalski:ore` ([log-task-hours](#work)), `/kowalski:video` ([product-video](#content)).
 
 Requirements: none to analyze pasted text. To read tickets: Azure CLI with the `azure-devops` extension (Azure DevOps), `gh` (GitHub), or a connector for other trackers. Those skills have their own requirements, listed in the tables above.
 
@@ -144,11 +142,11 @@ The pane's labels are in Italian.
 .claude-plugin/
   marketplace.json     # the mikeleg marketplace: defines mikeleg-skills and kowalski, lists each mod
 skills/
-  development/         # workspace-setup, shape-it, estimate, implement, tdd, codebase-design, kets-review, analyze
+  development/         # workspace-setup, shape-it, estimate, tdd, codebase-design, analyze
   work/                # log-task-hours, reply-draft
   content/             # brand-voice, mikeleg-brand, product-video
 plugins/
-  kowalski/            # skills: pianifica, stima, prepara, analisi, implementa, review, email, ore, video, each runs a skill from skills/
+  kowalski/            # skills: pianifica, stima, prepara, analisi, implementa, email, ore, video, each runs a skill from skills/
 mods/
   cruscotto/           # a separate plugin: hooks/register.tsx, tests, sounds
 ```
@@ -160,7 +158,7 @@ Each skill lives in `skills/<category>/<name>/SKILL.md`, with any reference file
 - New skill: add `skills/<category>/<name>/SKILL.md` with `name` and `description` in the frontmatter, add a row to the tables above and list it in the `description` of the `mikeleg-skills` entry in `.claude-plugin/marketplace.json`.
 - New agent: add `plugins/<name>/skills/` and an entry in `marketplace.json` with `source: "./"` and its `skills` paths (they can include skills from `skills/`).
 - New mod: add `mods/<name>/` with its own `.claude-plugin/plugin.json` and an entry in `marketplace.json`.
-- Release: bump `version` in the plugin's `marketplace.json` entry (in the mod's `plugin.json` for mods), and changing a skill that kowalski wraps (analyze, implement, kets-review, reply-draft, log-task-hours, product-video, shape-it, estimate, workspace-setup) needs a kowalski bump too. Installed plugins update only when the version changes.
+- Release: bump `version` in the plugin's `marketplace.json` entry (in the mod's `plugin.json` for mods), and changing a skill that kowalski wraps (analyze, reply-draft, log-task-hours, product-video, shape-it, estimate, workspace-setup) needs a kowalski bump too. Installed plugins update only when the version changes.
 
 ## License
 
