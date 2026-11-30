@@ -262,24 +262,26 @@ test('limiti: la quota di oggi sul limite settimanale, dal primo valore letto ne
   let used = 30
   // This morning the week was at 22%, with 79 hours to its reset: four days of use, ~20% each.
   const today = await todayRow($, on, { date: new Date(NOW).toDateString(), used: 22, at: NOW - 3 * 3_600_000 }, () => used)
-  expect(await today()).toEqual({ text: 'oggi     8% di ~20% al giorno', color: '#80CBC4' })
+  // 8 of the day's 19.5: 41% of the bar, seven of its sixteen cells.
+  expect(await today()).toEqual({ text: `oggi     ${'━'.repeat(7)}${'─'.repeat(9)} 8%/20%`, color: '#80CBC4' })
 
-  // Past the day's share: amber.
+  // Past the day's share: amber, and the bar full. The bar eases toward its value between reads.
   used = 60
-  expect(await today()).toEqual({ text: 'oggi     38% di ~20% al giorno', color: '#FFCC80' })
+  expect((await today()).text).toMatch(/^oggi {5}[━─]{16} 38%\/20%$/)
+  expect((await today()).color).toBe('#FFCC80')
 })
 
 test('limiti: la quota riparte il giorno dopo, e quando la settimana si azzera', async ($, on) => {
   let used = 60
   // Yesterday's start is stale: today counts from what the week has reached, 40% left over four days.
   const today = await todayRow($, on, { date: new Date(NOW - 24 * 3_600_000).toDateString(), used: 22, at: NOW - 24 * 3_600_000 }, () => used)
-  expect((await today()).text).toBe('oggi     0% di ~10% al giorno')
+  expect((await today()).text).toMatch(/^oggi {5}[━─]{16} 0%\/10%$/)
   used = 65
-  expect((await today()).text).toBe('oggi     5% di ~10% al giorno')
+  expect((await today()).text).toMatch(/^oggi {5}[━─]{16} 5%\/10%$/)
 
   // The week reset: the count starts over.
   used = 4
-  expect((await today()).text).toBe('oggi     0% di ~24% al giorno')
+  expect((await today()).text).toMatch(/^oggi {5}[━─]{16} 0%\/24%$/)
 })
 
 test('limiti: senza il limite settimanale niente quota di oggi né avviso', async ($, on) => {

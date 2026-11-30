@@ -916,11 +916,15 @@ export const register: Register = (on, options) => {
       const start = dayStartFor($, week.percentUsed, now)
       const share = (100 - start.used) / Math.max(1, Math.ceil((Date.parse(week.reset.at) - start.at) / DAY_MS))
       const usedToday = week.percentUsed - start.used
+      const color = usedToday > share ? AMBER : HEADER
+      // The share is 0 once the week has reached 100% at the day's first reading: no division by zero.
       limits.push(
         <Text wrap="truncate-end">
           {'oggi     '}
-          <Text color={usedToday > share ? AMBER : HEADER}>{`${Math.round(usedToday)}%`}</Text>
-          <Text color={SECONDARY}>{` di ~${Math.round(share)}% al giorno`}</Text>
+          {bar('limit:oggi', clamp((usedToday / Math.max(share, 1e-9)) * 100, 0, 100), limitCells, color)}
+          {' '}
+          <Text color={color}>{`${Math.round(usedToday)}%`}</Text>
+          <Text color={SECONDARY}>{`/${Math.round(share)}%`}</Text>
         </Text>,
       )
     }
