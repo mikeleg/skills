@@ -1044,22 +1044,23 @@ export const register: Register = (on, options) => {
         <Text color={SECONDARY}>{numbers}</Text>
       </Text>
     )
+    const callWord = (n: number) => (n === 1 ? 'chiamata' : 'chiamate')
     /** The top entries of a tally, aligned; all of them on hover when some were left out. */
     const rankedRows = (id: string, label: string, tally: Record<string, { tokens: number; calls: number }>) => {
       const all = Object.entries(tally).filter(([, t]) => t.tokens > 0).sort((a, b) => b[1].tokens - a[1].tokens)
       const shown = all.slice(0, TOP_TOOLS)
       const nameWidth = Math.max(0, ...shown.map(([name]) => name.length))
       const tokensWidth = Math.max(0, ...shown.map(([, t]) => tokens(t.tokens).length))
-      const callsWidth = Math.max(0, ...shown.map(([, t]) => `×${t.calls}`.length))
+      const callsWidth = Math.max(0, ...shown.map(([, t]) => String(t.calls).length))
       return shown.map(([name, t], i) => {
         const row = groupRow(
           `${id}-${name}`, groupLabel(i, label), SECONDARY,
-          name.padEnd(nameWidth), `  ${tokens(t.tokens).padStart(tokensWidth)}  ${`×${t.calls}`.padStart(callsWidth)}`,
+          name.padEnd(nameWidth), `  ${tokens(t.tokens).padStart(tokensWidth)} tok · ${String(t.calls).padStart(callsWidth)} ${callWord(t.calls)}`,
         )
-        return i > 0 ? row : tip(id, row, all.map(([n, x]) => `${n} ${tokens(x.tokens)} ×${x.calls}`).join('\n'), all.length > TOP_TOOLS)
+        return i > 0 ? row : tip(id, row, all.map(([n, x]) => `${n} ${tokens(x.tokens)} tok · ${x.calls} ${callWord(x.calls)}`).join('\n'), all.length > TOP_TOOLS)
       })
     }
-    const toolRows = rankedRows('output', 'output', out.byTool)
+    const toolRows = rankedRows('output', 'dai tool', out.byTool)
     const writtenRows = rankedRows('written', 'scritto', out.written)
     // Each output still in the context is sent again with every request since it arrived.
     const weighed = out.live
@@ -1071,27 +1072,33 @@ export const register: Register = (on, options) => {
     const weightRows: RenderChildren[] = []
     if (heaviest !== undefined && heaviest.weight >= 10_000) {
       const name = `${heaviest.tool}${heaviest.label === '' ? '' : ` ${clip(heaviest.label, 22)}`}`
-      const numbers = `  ${tokens(heaviest.tokens)} ×${heaviest.resent} ≈${tokens(heaviest.weight)}`
+      const numbers = `  ${tokens(heaviest.tokens)} × ${heaviest.resent} req = ${tokens(heaviest.weight)} tok`
       const byWeight = [...weighed].sort((a, b) => b.weight - a.weight).slice(0, 8)
       weightRows.push(tip(
         'weight',
-        groupRow('weight', groupLabel(0, 'peso'), heaviest.weight >= 1_000_000 ? AMBER : SECONDARY, name, numbers),
-        byWeight.map(o => `${o.tool}${o.label === '' ? '' : ` ${o.label}`}: ${tokens(o.tokens)} rimandati ${o.resent} volte ≈${tokens(o.weight)}`).join('\n'),
+        groupRow('weight', groupLabel(0, 'rimandi'), heaviest.weight >= 1_000_000 ? AMBER : SECONDARY, name, numbers),
+        byWeight.map(o => `${o.tool}${o.label === '' ? '' : ` ${o.label}`}: ${tokens(o.tokens)} tok × ${o.resent} req = ${tokens(o.weight)} tok`).join('\n'),
         heaviest.label.length > 22 || weighed.length > 1 || 9 + name.length + numbers.length > width,
       ))
-      if (weighed.length > 1) weightRows.push(groupRow('weight-all', indent, SECONDARY, '', `tutti ≈${tokens(totalWeight)}`))
+      const compact = totalWeight >= 1_000_000
+      weightRows.push(
+        <Text key="weight-all" wrap="truncate-end">
+          {indent}
+          <Text color={compact ? AMBER : SECONDARY}>{`in tutto ${tokens(totalWeight)} tok rimandati${compact ? ' → valuta /compact' : ''}`}</Text>
+        </Text>,
+      )
     }
     const allRereads = Object.entries(out.reads).filter(([, n]) => n >= REREAD_AT).sort((a, b) => b[1] - a[1])
     const rereads = allRereads.slice(0, TOP_REREADS)
     const rereadNameWidth = Math.max(0, ...rereads.map(([p]) => baseName(p).length))
-    const rereadCountWidth = Math.max(0, ...rereads.map(([, n]) => `×${n}`.length))
+    const rereadCountWidth = Math.max(0, ...rereads.map(([, n]) => String(n).length))
     const rereadRows = rereads.map(([p, n], i) => {
       const row = groupRow(
         `reread-${p}`, groupLabel(i, 'riletti'), AMBER,
-        baseName(p).padEnd(rereadNameWidth), `  ${`×${n}`.padStart(rereadCountWidth)}`,
+        baseName(p).padEnd(rereadNameWidth), `  ${String(n).padStart(rereadCountWidth)} volte`,
       )
       // The whole paths on hover: the names alone can be two files.
-      return i > 0 ? row : tip('rereads', row, allRereads.map(([path, k]) => `${path} ×${k}`).join('\n'), true)
+      return i > 0 ? row : tip('rereads', row, allRereads.map(([path, k]) => `${path} ${k} volte`).join('\n'), true)
     })
     const mcp = shape === null ? [] : shape.mcp
     const mcpShown = mcp.slice(0, 2)
@@ -1100,14 +1107,14 @@ export const register: Register = (on, options) => {
     const mcpRows = [
       ...mcpShown.map((s, i) => groupRow(
         `mcp-${s.server}`, groupLabel(i, 'MCP'), SECONDARY,
-        s.server.padEnd(mcpNameWidth), `  ${tokens(s.tokens).padStart(mcpTokensWidth)}`,
+        s.server.padEnd(mcpNameWidth), `  ${tokens(s.tokens).padStart(mcpTokensWidth)} tok fissi`,
       )),
       ...(mcp.length > 2
-        ? [tip('mcp', groupRow('mcp-more', indent, SECONDARY, '', `+${mcp.length - 2} altri`), mcp.map(s => `${s.server} ${tokens(s.tokens)}`).join('\n'), true)]
+        ? [tip('mcp', groupRow('mcp-more', indent, SECONDARY, '', `+${mcp.length - 2} altri`), mcp.map(s => `${s.server} ${tokens(s.tokens)} tok`).join('\n'), true)]
         : []),
     ]
     // The trace: the context at the end of each turn, one cell a turn, a compaction in violet.
-    const history = spent.history.slice(-Math.max(1, width - 9 - 8))
+    const history = spent.history.slice(-Math.max(1, width - 9 - 24))
     const traceRows: RenderChildren[] = []
     if (history.length >= 2) {
       const runs: StripCell[] = []
@@ -1126,7 +1133,7 @@ export const register: Register = (on, options) => {
         <Text key="trace" wrap="truncate-end">
           <Text color={SECONDARY}>{groupLabel(0, 'turni')}</Text>
           {runs.map(r => <Text color={r.color}>{r.char}</Text>)}
-          <Text color={delta >= 20_000 ? AMBER : SECONDARY}>{` ${delta >= 0 ? '+' : '−'}${tokens(Math.abs(delta))}`}</Text>
+          <Text color={delta >= 20_000 ? AMBER : SECONDARY}>{`  ultimo turno ${delta >= 0 ? '+' : '−'}${tokens(Math.abs(delta))} tok`}</Text>
         </Text>,
       )
     }

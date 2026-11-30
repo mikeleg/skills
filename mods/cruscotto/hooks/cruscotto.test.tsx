@@ -124,7 +124,7 @@ test('contesto: barra divisa per categoria con legenda e MCP', async ($, on) => 
     expect((await ui.find({ type: 'Text', text: /■/ }))?.text).toBe('      ■ messaggi 60k   30%')
     // Only schemas inside the window count; at 40 rows both sections show, no tab to press.
     expect(await ui.find({ key: 'tab-token' })).toBeUndefined()
-    expect((await ui.find({ type: 'Text', text: /^MCP/ }))?.text).toBe('MCP      Gmail  6k')
+    expect((await ui.find({ type: 'Text', text: /^MCP/ }))?.text).toBe('MCP      Gmail  6k tok fissi')
     await ui.unmount()
   }
 })
@@ -499,9 +499,9 @@ test('dove vanno i token: solo il thread principale', async ($, on) => {
   for (const surface of SURFACES) {
     const ui = await $.ui.mount({ ...PANE, surface })
     expect(await ui.find({ type: 'Text', text: /Dove vanno i token/ })).toBeDefined()
-    expect((await ui.find({ type: 'Text', text: /^output/ }))?.text).toBe('output   Bash  12k  ×1')
-    expect((await ui.find({ type: 'Text', text: /^ +Read/ }))?.text).toBe('         Read   4k  ×4')
-    expect((await ui.find({ type: 'Text', text: /^riletti/ }))?.text).toBe('riletti  register.tsx  ×4')
+    expect((await ui.find({ type: 'Text', text: /^dai tool/ }))?.text).toBe('dai tool Bash  12k tok · 1 chiamata')
+    expect((await ui.find({ type: 'Text', text: /^ +Read/ }))?.text).toBe('         Read   4k tok · 4 chiamate')
+    expect((await ui.find({ type: 'Text', text: /^riletti/ }))?.text).toBe('riletti  register.tsx  4 volte')
     await ui.unmount()
   }
 })
@@ -519,7 +519,7 @@ test('sezioni: costo e token insieme, senza schede, quando il pannello ha le rig
     expect(await ui.find({ type: 'Text', text: /^Costo e cache$/ })).toBeDefined()
     expect(await ui.find({ type: 'Text', text: /^Dove vanno i token$/ })).toBeDefined()
     expect(await ui.find({ type: 'Text', text: /^totale/ })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /^output/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /^dai tool/ })).toBeDefined()
     expect(await ui.find({ key: 'tab-token' })).toBeUndefined()
     await ui.unmount()
   }
@@ -536,9 +536,9 @@ test('sotto-schede in un pannello corto: costo e cache di default, i token con l
   for (const surface of SURFACES) {
     const ui = await $.ui.mount({ ...PANE, surface, props: { ...PANE.props, scroll: { offset: 0, bodyRows: 12 } } })
     expect(await ui.find({ type: 'Text', text: /^totale/ })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /^output/ })).toBeUndefined()
+    expect(await ui.find({ type: 'Text', text: /^dai tool/ })).toBeUndefined()
     await ui.press({ key: 'tab-token' })
-    expect(await ui.find({ type: 'Text', text: /^output/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /^dai tool/ })).toBeDefined()
     expect(await ui.find({ type: 'Text', text: /^totale/ })).toBeUndefined()
     await ui.press({ key: 'tab-costo' })
     expect(await ui.find({ type: 'Text', text: /^totale/ })).toBeDefined()
@@ -558,8 +558,8 @@ test('dove vanno i token: quello che il modello scrive', async ($, on) => {
   await $.tool.call({ tool: 'Write', file_path: '/r/b.ts', content: 'w'.repeat(80_000), agentId: 'a1' })
 
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
-  expect((await ui.find({ type: 'Text', text: /^scritto/ }))?.text).toBe('scritto  Write  9k  ×1')
-  expect((await ui.find({ type: 'Text', text: /^ +Edit +3k/ }))?.text).toBe('         Edit   3k  ×1')
+  expect((await ui.find({ type: 'Text', text: /^scritto/ }))?.text).toBe('scritto  Write  9k tok · 1 chiamata')
+  expect((await ui.find({ type: 'Text', text: /^ +Edit +3k/ }))?.text).toBe('         Edit   3k tok · 1 chiamata')
   await ui.unmount()
 })
 
@@ -582,22 +582,22 @@ test('dove vanno i token: il peso di un output rimandato a ogni richiesta, finch
   for (let i = 0; i < 10; i++) await step(undefined, 'high')
 
   let ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
-  expect((await ui.find({ type: 'Text', text: /^peso/ }))?.text).toBe('peso     Bash npm test -- --verbose  8k ×10 ≈80k')
-  expect((await ui.find({ type: 'Text', text: /tutti/ }))?.text).toBe('         tutti ≈100k')
+  expect((await ui.find({ type: 'Text', text: /^rimandi/ }))?.text).toBe('rimandi  Bash npm test -- --verbose  8k × 10 req = 80k tok')
+  expect((await ui.find({ type: 'Text', text: /rimandati/ }))?.text).toBe('         in tutto 100k tok rimandati')
   await ui.unmount()
 
   // A subagent's compaction leaves the main context as it was.
   await $.session.compact({ trigger: 'auto', messages: SUMMARY, agentId: 'a1' })
   ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
-  expect(await ui.find({ type: 'Text', text: /^peso/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /^rimandi/ })).toBeDefined()
   await ui.unmount()
 
   await $.session.compact({ trigger: 'manual', messages: SUMMARY })
   ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
-  expect(await ui.find({ type: 'Text', text: /^peso/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /^rimandi/ })).toBeUndefined()
   // What happened stays counted.
-  expect((await ui.find({ type: 'Text', text: /^output/ }))?.text).toBe('output   Bash  8k  ×1')
-  expect((await ui.find({ type: 'Text', text: /^ +Grep/ }))?.text).toBe('         Grep  25  ×1')
+  expect((await ui.find({ type: 'Text', text: /^dai tool/ }))?.text).toBe('dai tool Bash  8k tok · 1 chiamata')
+  expect((await ui.find({ type: 'Text', text: /^ +Grep/ }))?.text).toBe('         Grep  25 tok · 1 chiamata')
   await ui.unmount()
 })
 
@@ -627,7 +627,7 @@ test('dove vanno i token: la traccia del contesto turno per turno, la compattazi
   for (const surface of SURFACES) {
     const view = await $.ui.mount({ ...PANE, surface })
     const trace = await view.find({ type: 'Text', text: /^turni/ })
-    expect(trace?.text).toBe('turni    ▁▃▃▆█▂ −160k')
+    expect(trace?.text).toBe('turni    ▁▃▃▆█▂  ultimo turno −160k tok')
     const colors = (trace?.children ?? []).slice(1, -1).map(c => (c as { props: { color?: string } }).props.color)
     expect(colors).toEqual(['#80CBC4', '#FFCC80', '#EF9A9A', '#B39DDB'])
     await view.unmount()
@@ -1247,12 +1247,12 @@ test('tooltip: i riassunti mostrano tutto, terminati e server MCP', async ($, on
 
   for (const surface of SURFACES) {
     const ui = await $.ui.mount({ ...PANE, surface })
-    expect((await ui.find({ type: 'Text', text: /^MCP/ }))?.text).toBe('MCP      Gmail  4k')
+    expect((await ui.find({ type: 'Text', text: /^MCP/ }))?.text).toBe('MCP      Gmail  4k tok fissi')
     expect((await ui.find({ type: 'Text', text: /altri$/ }))?.text).toBe('         +2 altri')
-    expect(await card(ui, /^Gmail 4k\n/)).toBe('Gmail 4k\nDrive 4k\nCalendar 3k\nGamma 3k')
+    expect(await card(ui, /^Gmail 4k tok\n/)).toBe('Gmail 4k tok\nDrive 4k tok\nCalendar 3k tok\nGamma 3k tok')
     expect(await card(ui, /^✓ task d2\n/)).toBe('✓ task d2\n✓ task d1')
     // Each card right under its row: with both sections shown '+2 altri' is row 17, '+2 terminati' row 25.
-    expect((await ui.find({ type: 'Box', text: /^Gmail 4k\n/ }))?.props.top).toBe(18)
+    expect((await ui.find({ type: 'Box', text: /^Gmail 4k tok\n/ }))?.props.top).toBe(18)
     expect((await ui.find({ type: 'Box', text: /^✓ task d2\n/ }))?.props.top).toBe(26)
     await ui.unmount()
   }
