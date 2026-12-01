@@ -1,6 +1,6 @@
 ---
 name: workspace-setup
-description: Set up a development workspace for working with a coding agent - code repo, raw-sources folder, run/debug config and agent instructions - on Azure DevOps, GitHub or local only, for any stack, configures Matt Pocock's skills (setup-matt-pocock-skills), and warns if the workflow skills (estimate, tdd) or the mattpocock-skills plugin are missing. Use when the user wants to start a new project, set up or initialize a workspace or repo, onboard an existing repo for agent work, or says "prepare the repo", "set up the project", "init the workspace".
+description: Set up a development workspace for working with a coding agent - code repo, raw-sources folder, run/debug config and agent instructions - on Azure DevOps, GitHub or local only, for any stack, configures Matt Pocock's skills (setup-matt-pocock-skills), links the workspace to the mem project memory, and warns if the workflow skills (estimate, tdd) or the mattpocock-skills plugin are missing. Use when the user wants to start a new project, set up or initialize a workspace or repo, onboard an existing repo for agent work, or says "prepare the repo", "set up the project", "init the workspace".
 ---
 
 # Workspace setup
@@ -28,6 +28,7 @@ Rules that hold for the whole skill:
 5. The stack already in `app/`, if any: recognise it from build files, manifests and the installed toolchain, without assuming one.
 6. Which of the workflow's skills (step 7) are available.
 7. Is there a legacy `wiki/` folder with `decisions/` or `entities/`? Then propose moving its decision pages to `app/docs/adr/` as ADRs (keep their numbers) and its term definitions from `entities/` into the glossary (`app/GLOSSARY.md`, or the right one via `app/GLOSSARY-MAP.md`); ask before doing it.
+8. Are the `mcp__mem__*` tools available in this session?
 
 Install nothing without asking. Use what you found to pre-fill the answers below; never ask what you already know.
 
@@ -48,12 +49,15 @@ Second round, only what the chosen provider needs:
 - GitHub: owner (user or org), app repo name, visibility.
 - Internal packages or templates: is there an in-house library, template or starter for this stack? If yes: name, registry/feed, version. If the user doesn't know, it's an open point (step 5). Don't guess package names or feeds.
 - Existing: URLs of the repos to clone, if step 0 didn't find them.
+- Project memory (only if the `mem` tools are available, plain chat): the proposed Project key, taken from the app repo name. Is the project personal or a client's? If it is a client's, the client name.
 
 Then show the **3-line preamble** and wait for confirmation:
 
 - **Goal** – e.g. "Workspace `<name>` on Azure DevOps, stack `<stack>`, app repo + reference folder".
 - **Source of truth** – this skill + the answers just given.
 - **Definition of done** – local scaffolding complete; remote repos only if confirmed; no push.
+
+If the `mem` tools are available, the preamble shows the Project key. The confirmation covers the `mem` links of step 6c.
 
 ## 2. Workspace layout
 
@@ -159,6 +163,20 @@ His skill writes `docs/agents/issue-tracker.md`, `docs/agents/domain.md` and an 
 
 With local markdown, do not add `.scratch/` to `.gitignore`. The map and the tickets stay versioned. His templates do not ignore it.
 
+## 6c. Project memory (mem MCP)
+
+If the `mcp__mem__*` tools are missing, skip this step. Report it in the close-out (step 8).
+
+1. Call `load_context` with `projectKey` empty, `folder` = the absolute path of `app/`, and `remote` = its git remote. Take `machine` from the "Machine" line of the session context.
+2. If the result already names a Project, use its key. Do not link `app/` again. Tell the user.
+3. Otherwise, call `link_folder` for `app/` with the confirmed Project key:
+   - Client project: `clientRepo` = true, with the git remote. If the project is local-only, it has no remote. Note this in the close-out.
+   - Personal project: `clientRepo` = false. Write the `markerText` of the result to the `markerPath` of the result.
+4. Call `link_folder` for the workspace root with the same Project key. The root is not a git repo, so `clientRepo` = false and no remote. Pass `clientName` when the project is a client's. Write the `markerText` to the `markerPath`.
+5. Never write a marker for a client repo.
+
+The preamble confirmation covers these calls. Do not ask again for each call. If a write response reports possible personal data of a Client, tell the user.
+
 ## 7. Skills the workflow needs
 
 The workspace is only useful if the agent has the skills that work in it. Check them and **warn** about what's missing; don't install anything.
@@ -190,6 +208,7 @@ A skill of `mattpocock-skills` counts as available if its `SKILL.md` is in the p
    - Internal packages configured, or recorded as open points
    - `app/CLAUDE.md` and root `CLAUDE.md` written, with real commands
    - Matt Pocock's setup ran, with the files it wrote (`docs/agents/*.md`, the `## Agent skills` block in `app/CLAUDE.md`), or skipped because the plugin is missing
+   - Project memory linked (`app/` and root, key `<key>`), or ❌ because the `mem` server is missing
    - Workflow skills available: `estimate`, `tdd`, the `mattpocock-skills` plugin, and the bundled `/simplify`, `/code-review` (missing ones listed with their install command)
 2. List the open points, all recorded in the "To verify" list of `app/CLAUDE.md`.
 3. Ask whether to commit (and push, if there's a remote) the scaffolding of `app/`, with a descriptive message. Never without confirmation.
