@@ -1,6 +1,6 @@
 ---
 name: workspace-setup
-description: Set up a development workspace for working with a coding agent - code repo, raw-sources folder, run/debug config and agent instructions - on Azure DevOps, GitHub or local only, for any stack, configures Matt Pocock's skills (setup-matt-pocock-skills), links the workspace to the mem project memory, and warns if the workflow skills (estimate, tdd) or the mattpocock-skills plugin are missing. Use when the user wants to start a new project, set up or initialize a workspace or repo, onboard an existing repo for agent work, or says "prepare the repo", "set up the project", "init the workspace".
+description: Set up a development workspace for working with a coding agent - code repo, raw-sources folder, run/debug config and agent instructions - on Azure DevOps, GitHub or local only, for any stack, configures Matt Pocock's skills (setup-matt-pocock-skills), links the workspace to the mem project memory, and warns if the workflow skills (estimate) or the mattpocock-skills plugin are missing. Use when the user wants to start a new project, set up or initialize a workspace or repo, onboard an existing repo for agent work, or says "prepare the repo", "set up the project", "init the workspace".
 ---
 
 # Workspace setup
@@ -122,7 +122,7 @@ There is no separate questions file. Every open point goes in the "To verify" li
 - Real build, test, typecheck and run commands. `implement` and other skills read them from here.
 - Provider and flow: dedicated branch, PR with context / what changes / how to verify, the provider's PR commands.
 - Run the workflow skills from a session opened in `app/`: they look for the git remote there; the workspace root is for browsing and `.vscode`.
-- Workflow: `estimate` (optional) → `/mattpocock-skills:implement`. `tdd` for test-first work (features or bugs). `estimate` and `tdd` come from the `mikeleg-skills` plugin (marketplace `mikeleg/skills`). `implement` comes from the `mattpocock-skills` plugin.
+- Workflow: `estimate` (optional) → `/mattpocock-skills:implement`. `tdd` for test-first work (features or bugs). `estimate` comes from the `mikeleg-skills` plugin (marketplace `mikeleg/skills`). `tdd` and `implement` come from the `mattpocock-skills` plugin.
 - Security: never print tokens or put them in files; confirm before push, merge, sending, deleting.
 - The 3-line preamble ritual (goal, source of truth, definition of done) before non-trivial work, and the rule "if sources disagree, surface it and ask".
 - Read order: `CLAUDE.md` → the glossary (`GLOSSARY.md`, or the right one via `GLOSSARY-MAP.md`) and the ADR titles in `docs/adr/` → code.
@@ -184,8 +184,7 @@ The workspace is only useful if the agent has the skills that work in it. Check 
 | Skill | Where it comes from | Used for |
 |---|---|---|
 | `estimate` | `mikeleg-skills` plugin | backlog → agentic hours (min / probable / max per slice) |
-| `tdd` | `mikeleg-skills` plugin | red → green → refactor, features or bugs; used by Pocock's `implement` |
-| `wayfinder`, `to-spec`, `to-tickets`, `grilling`, `domain-modeling`, `research`, `prototype`, `implement`, `code-review` | `mattpocock-skills` plugin (marketplace `mattpocock/skills`) | map of decision tickets, then spec and tickets, ticket → tested commit, review of a change against standards and spec |
+| `wayfinder`, `to-spec`, `to-tickets`, `grilling`, `domain-modeling`, `research`, `prototype`, `implement`, `tdd`, `codebase-design`, `code-review` | `mattpocock-skills` plugin (marketplace `mattpocock/skills`) | map of decision tickets, then spec and tickets, ticket → tested commit, red → green → refactor for features or bugs, shared vocabulary for deep modules, review of a change against standards and spec |
 | `/simplify`, `/code-review` | bundled with Claude Code | optional cleanup and bug review |
 
 **Check.** A skill counts as available if it appears in this session's list of available skills, or if its kowalski wrapper does. If one is missing, `claude plugin list --json` tells whether `mikeleg-skills@mikeleg` is installed but disabled.
@@ -209,6 +208,6 @@ A skill of `mattpocock-skills` counts as available if its `SKILL.md` is in the p
    - `app/CLAUDE.md` and root `CLAUDE.md` written, with real commands
    - Matt Pocock's setup ran, with the files it wrote (`docs/agents/*.md`, the `## Agent skills` block in `app/CLAUDE.md`), or skipped because the plugin is missing
    - Project memory linked (`app/` and root, key `<key>`), or ❌ because the `mem` server is missing
-   - Workflow skills available: `estimate`, `tdd`, the `mattpocock-skills` plugin, and the bundled `/simplify`, `/code-review` (missing ones listed with their install command)
+   - Workflow skills available: `estimate`, the `mattpocock-skills` plugin (with `tdd` and `codebase-design`), and the bundled `/simplify`, `/code-review` (missing ones listed with their install command)
 2. List the open points, all recorded in the "To verify" list of `app/CLAUDE.md`.
 3. Ask whether to commit (and push, if there's a remote) the scaffolding of `app/`, with a descriptive message. Never without confirmation.
