@@ -30,8 +30,6 @@ Wayfinder, `to-spec` and `to-tickets` cannot run with the Skill tool. Their fron
 
 The skills `grilling`, `domain-modeling`, `research` and `prototype` are normal skills of the same plugin. Call them with the Skill tool, as wayfinder says.
 
-The `arena` skill is in this repo. Call it with the Skill tool (directive 11).
-
 ## Fixed directives
 
 These directives override wayfinder and every skill it calls.
@@ -46,7 +44,6 @@ These directives override wayfinder and every skill it calls.
 8. A decision that belongs to the client is not grilled and not assumed. Collect these decisions in one HITL `task` ticket titled "Domande al cliente". It is a checklist that the consultant sends to the client. Mark the tickets that depend on it as blocked by it.
 9. Do not discuss implementation details in grilling (names, schemas, code structure). They belong to `to-spec` and `to-tickets`.
 10. A glossary and ADRs that already exist are decisions made. Do not reopen them.
-11. Arena: before you grill a ticket, find out if its answer is a one-way door (data model, platform, public contract, build or buy, a commitment to the client). If it is, resolve the ticket with the `arena` skill. An arena counts as one grilling round. Run at most two arenas per map. Never run an arena at charting or after the map is clear.
 
 | Profile | Max tickets at charting (M) | Max grilling rounds per session (N) | domain-modeling |
 |---|---|---|---|
@@ -94,5 +91,3 @@ With local markdown, `/to-tickets` writes `.scratch/<slug>/issues/`.
 - You ask the human for a fact that the code or the documents hold.
 - A question or a ticket does not change what gets built or in which order.
 - You create a `GLOSSARY.md` or an ADR file in a pre-sales profile.
-- You resolve a one-way-door ticket by grilling only, without an arena.
-- The map has more than two arenas.
