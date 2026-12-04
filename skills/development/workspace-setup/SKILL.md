@@ -163,21 +163,7 @@ His skill writes `docs/agents/issue-tracker.md`, `docs/agents/domain.md` and an 
 
 With local markdown, do not add `.scratch/` to `.gitignore`. The map and the tickets stay versioned. His templates do not ignore it.
 
-## 6c. Project memory (mem MCP)
-
-If the `mcp__mem__*` tools are missing, skip this step. Report it in the close-out (step 8).
-
-1. Call `load_context` with `projectKey` empty, `folder` = the absolute path of `app/`, and `remote` = its git remote. Take `machine` from the "Machine" line of the session context.
-2. If the result already names a Project, use its key. Do not link `app/` again. Tell the user.
-3. Otherwise, call `link_folder` for `app/` with the confirmed Project key:
-   - Client project: `clientRepo` = true, with the git remote. If the project is local-only, it has no remote. Note this in the close-out.
-   - Personal project: `clientRepo` = false. Write the `markerText` of the result to the `markerPath` of the result.
-4. Call `link_folder` for the workspace root with the same Project key. The root is not a git repo, so `clientRepo` = false and no remote. Pass `clientName` when the project is a client's. Write the `markerText` to the `markerPath`.
-5. Never write a marker for a client repo.
-
-The preamble confirmation covers these calls. Do not ask again for each call. If a write response reports possible personal data of a Client, tell the user.
-
-## 7. Skills the workflow needs
+## 6. Skills the workflow needs
 
 The workspace is only useful if the agent has the skills that work in it. Check them and **warn** about what's missing; don't install anything.
 
@@ -197,7 +183,7 @@ A skill of `mattpocock-skills` counts as available if its `SKILL.md` is in the p
 - `mattpocock-skills` skills: `claude plugin marketplace add mattpocock/skills` then `claude plugin install mattpocock-skills@mattpocock`. Without them, `wayfinder` cannot run.
 - Bundled skills: Claude Code is too old, `claude update`.
 
-## 8. Close
+## 7. Close
 
 1. Show the checklist, one line per item: ✅ done · ⏳ convention / to complete · ❌ not applicable, with a one-line reason for every ⏳ and ❌.
    - Workspace root is not a git repo; `app/` and `reference/` exist
