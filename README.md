@@ -60,7 +60,7 @@ workspace-setup  →  shape-it  →  /to-spec  →  /to-tickets  →  (estimate)
 ```
 
 1. `workspace-setup` prepares the repo and `CLAUDE.md` once per project.
-2. `shape-it` plans the work as a wayfinder map of decision tickets (Matt Pocock's `mattpocock-skills` plugin), with fixed limits on grilling and tickets, in three profiles: `zero-spec`, `with-spec`, `feature`. When the map is clear, run `/to-spec` and `/to-tickets`.
+2. `shape-it` plans the work as a wayfinder map of decision tickets (Matt Pocock's `mattpocock-skills` plugin), with fixed limits on grilling and tickets, in three profiles: `zero-spec`, `with-spec`, `feature`. When the map is clear, run `/to-spec` and `/to-tickets`. Inside the map, a ticket whose answer is a one-way door goes through `arena` before you choose.
 3. `estimate` (optional) turns the tickets into hours of agentic work, as a range per ticket and two totals, for a customer quote and for planning.
 4. `/mattpocock-skills:implement` (Matt Pocock's `mattpocock-skills` plugin) takes a ticket or spec and builds it with `tdd`, reviews it with `code-review` and commits.
 5. `/mattpocock-skills:tdd` (Matt Pocock's `mattpocock-skills` plugin) builds a feature or fixes a bug test-first, red → green → refactor.
@@ -77,6 +77,7 @@ Each skill also works on its own: `shape-it` works in a chat without a codebase.
 | --- | --- | --- |
 | `workspace-setup` | Sets up a workspace for agent work on any stack: code repo, reference folder for raw sources, run/debug config and `CLAUDE.md` with real commands, on Azure DevOps, GitHub or local only. Checks that the workflow skills (`shape-it`, `estimate`, bundled `/simplify`, `/code-review`) are available and warns about the missing ones. | `git`. Optional: `az` with the azure-devops extension, or `gh`, to create repos and PRs. |
 | `shape-it` | Plans the work as a wayfinder map of decision tickets (Matt Pocock's `mattpocock-skills` plugin) with fixed limits on grilling and tickets, in three profiles: `zero-spec`, `with-spec`, `feature`. Then run `/to-spec` and `/to-tickets`. | Optional: `gh` or `az` to publish the backlog to GitHub Issues or Azure DevOps Boards. |
+| `arena` | Tests your idea against three independent alternatives (minimal, contrarian, reuse) before a one-way-door decision. The candidates never see your idea, a blind judge scores them on criteria you agreed first, and you choose. `shape-it` runs it on wayfinder tickets whose answer is hard to undo, at most twice per map. It also works on its own. | None. |
 | `estimate` | Estimates the agentic work time (hours of active Claude Code session, not human time) of the tickets from `/to-tickets`: min / probable / max per ticket from a Size it assigns, widened for open risks, plus analysis, setup, deploy and correction lines. Gives a probable total for planning and a prudent one for a customer quote, writes `estimate.md` next to `spec.md` (and optionally a `summary.md` for a reader who knows nothing about the project), can set `OriginalEstimate` on Azure DevOps work items or an `estimate:<h>h` label on GitHub issues, and suggests recalibrated values from logged actuals. Runs after `/to-tickets`. | Optional: `az` to read or update Azure DevOps work items, `gh` to label GitHub issues. |
 | `analyze` | Analyzes a ticket, issue or bug report (Azure DevOps, GitHub, Jira or pasted text): cross-checks docs/wiki, code, git history and the database (read-only) to find where the problem is and propose the minimal fix. The answer is short and written for a person. | None to analyze pasted text. To read tickets: Azure CLI with the `azure-devops` extension, `gh`, or a connector for other trackers. |
 
@@ -140,7 +141,7 @@ The pane's labels are in Italian.
 .claude-plugin/
   marketplace.json     # the mikeleg marketplace: defines mikeleg-skills and kowalski, lists each mod
 skills/
-  development/         # workspace-setup, shape-it, estimate, analyze
+  development/         # workspace-setup, shape-it, arena, estimate, analyze
   work/                # log-task-hours, reply-draft
   content/             # brand-voice, mikeleg-brand, product-video
 plugins/
