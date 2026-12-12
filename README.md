@@ -113,7 +113,7 @@ Requirements: none to analyze pasted text. To read tickets: Azure CLI with the `
 
 A side pane in Claude Code, kept to one tab. It shows:
 
-- usage limits (5 hours, 7 days), each with where it's heading by its reset at the pace so far, and a warning naming the limit that runs out first and how long before its reset
+- usage limits (5 hours, 7 days), each with where it's heading by its reset at the pace so far, and a warning naming the limit that runs out first and when it hits 100%
 - today's share of the weekly limit: what you used since the day's first reading, against an even split of what was left over the days to the reset
 - the context split by category
 - prompt-cache hit rate of the main thread and the countdown before the cache goes cold

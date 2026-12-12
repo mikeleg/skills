@@ -157,8 +157,8 @@ test('limiti: 5 ore e settimana con il reset nella stessa colonna', async ($, on
     // Past 100% and already close: red; within the window: quiet.
     expect((await ui.find({ type: 'Text', text: /^ →164%$/ }))?.props.color).toBe('#EF9A9A')
     expect((await ui.find({ type: 'Text', text: /^ {2}→55%$/ }))?.props.color).toBe('#90A4AE')
-    // The window that runs out first, and how long before its reset: 10% left at 90% in 2h45 is 18 minutes.
-    expect((await ui.find({ type: 'Text', text: /^⚠/ }))?.text).toMatch(new RegExp(`^⚠ 5 ore finisce ${DAY} · 1h57 prima del reset$`))
+    // The window that runs out first, and when: 10% left at 90% in 2h45 is 18 minutes.
+    expect((await ui.find({ type: 'Text', text: /^⚠/ }))?.text).toMatch(new RegExp(`^⚠ 5 ore al 100% ${DAY}\\s*$`))
     // The two resets start, count and end in the same columns.
     expect(week.indexOf('◷')).toBe(five.indexOf('◷'))
     expect(week.length).toBe(five.length)

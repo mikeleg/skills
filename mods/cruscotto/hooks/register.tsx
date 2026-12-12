@@ -928,17 +928,15 @@ export const register: Register = (on, options) => {
         </Text>,
       )
     }
-    // The window that runs out first at this pace, and how long before its reset.
+    // The window that runs out first at this pace, and when.
     const first = paced
       .filter(l => l.pace?.outAt !== undefined)
       .sort((a, b) => (a.pace?.outAt ?? 0) - (b.pace?.outAt ?? 0))[0]
-    if (first?.pace?.outAt !== undefined && first.reset.at !== undefined) {
+    if (first?.pace?.outAt !== undefined) {
       const out = new Date(first.pace.outAt)
       limits.push(
         <Text wrap="truncate-end" color={(first.percentUsed ?? 0) >= 80 ? RED : AMBER}>
-          {`⚠ ${LIMIT_NAMES[first.kind] ?? first.kind} finisce ${WEEKDAYS[out.getDay()]} ${clockTime(out.toISOString())}`}
-          {` · ${duration(Date.parse(first.reset.at) - first.pace.outAt)} prima del reset`}
-        </Text>,
+          {`⚠ ${LIMIT_NAMES[first.kind] ?? first.kind} al 100% ${WEEKDAYS[out.getDay()]} ${clockTime(out.toISOString())}`}        </Text>,
       )
     }
 
