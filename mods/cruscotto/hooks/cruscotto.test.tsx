@@ -151,8 +151,8 @@ test('limiti: 5 ore e settimana con il reset nella stessa colonna', async ($, on
     const five = (await ui.find({ type: 'Text', text: /^5 ore/ }))?.text ?? ''
     const week = (await ui.find({ type: 'Text', text: /^7 giorni/ }))?.text ?? ''
     // The projection at the reset, at the pace so far: 90% in 2h45 of 5 hours, 30% in 92 hours of 168.
-    expect(five).toMatch(new RegExp(`^5 ore {4}━{14}─{2}  90% →164%  ◷ {4}2h15  ${DAY}$`))
-    expect(week).toMatch(new RegExp(`^7 giorni ━{5}─{11}  30%  →55%  ◷ {3}3g 4h  ${DAY}$`))
+    expect(five).toMatch(new RegExp(`^5 ore {4}━{14}─{2}  90% →164%  ◷ {4}2h15$`))
+    expect(week).toMatch(new RegExp(`^7 giorni ━{5}─{11}  30%  →55%  ◷ {3}3g 4h$`))
     expect((await ui.find({ type: 'Text', text: /^Spesa/ }))?.text).toBe(`Spesa    ${'━'.repeat(10)}${'─'.repeat(6)}  65%${' '.repeat(8)}◷ n/d`)
     // Past 100% and already close: red; within the window: quiet.
     expect((await ui.find({ type: 'Text', text: /^ →164%$/ }))?.props.color).toBe('#EF9A9A')
@@ -182,13 +182,13 @@ test('limiti: il reset settimanale ricordato quando la lettura non lo porta', as
 
   // Not reported at all: the row stays, with the reset it last had.
   let ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
-  expect((await ui.find({ type: 'Text', text: /^7 giorni/ }))?.text).toMatch(/^7 giorni ─{16} {4}– {8}◷ {2}≈1g 2h {2}\S+ \d\d:\d\d$/)
+  expect((await ui.find({ type: 'Text', text: /^7 giorni/ }))?.text).toMatch(/^7 giorni ─{16} {4}– {8}◷ {2}≈1g 2h$/)
   await ui.unmount()
 
   // Reported without a reset: the percentage is the reading's, the reset the remembered one.
   limits = [...limits, { kind: 'seven_day', percentUsed: 40 }]
   ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
-  expect((await ui.find({ type: 'Text', text: /^7 giorni/ }))?.text).toMatch(/  40%  →47%  ◷ {2}≈1g 2h  /)
+  expect((await ui.find({ type: 'Text', text: /^7 giorni/ }))?.text).toMatch(/  40%  →47%  ◷ {2}≈1g 2h$/)
   await ui.unmount()
 })
 
@@ -206,7 +206,7 @@ test('limiti: passato il reset ricordato, la settimana avanza di sette giorni', 
   await $.session.start({ cwd: '/r', surface: 'terminal', isInteractive: true })
 
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
-  expect((await ui.find({ type: 'Text', text: /^7 giorni/ }))?.text).toMatch(/◷ ≈6g 23h  /)
+  expect((await ui.find({ type: 'Text', text: /^7 giorni/ }))?.text).toMatch(/◷ ≈6g 23h$/)
   await ui.unmount()
 })
 

@@ -1,6 +1,6 @@
 {
   "name": "cruscotto",
-  "version": "0.8.2",
+  "version": "0.8.3",
   "description": "Pannello laterale con limiti d'uso, contesto, cache, dove vanno i token e subagent (/cruscotto).",
   "license": "MIT",
   "author": {

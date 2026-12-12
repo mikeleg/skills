@@ -244,16 +244,15 @@ function tween(key: string, target: number): number {
 }
 
 /**
- * Every window's reset in the same columns: the time left right-aligned,
- * then the day and the hour. `≈` marks one remembered, not just reported.
+ * Every window's reset in the same columns: the time left, right-aligned.
+ * `≈` marks one remembered, not just reported.
  */
 function resetText(resetsAt: string | undefined, now: number, isRemembered = false): string {
   if (resetsAt === undefined) return '◷ n/d'
   const minutes = Math.max(0, Math.round((Date.parse(resetsAt) - now) / 60_000))
   const hours = Math.floor(minutes / 60)
   const left = hours < 24 ? `${hours}h${pad2(minutes % 60)}` : `${Math.floor(hours / 24)}g ${hours % 24}h`
-  const at = `${WEEKDAYS[new Date(resetsAt).getDay()]} ${clockTime(resetsAt)}`
-  return `◷ ${`${isRemembered ? '≈' : ''}${left}`.padStart(RESET_WIDTH)}  ${at}`
+  return `◷ ${`${isRemembered ? '≈' : ''}${left}`.padStart(RESET_WIDTH)}`
 }
 
 /**
@@ -936,7 +935,8 @@ export const register: Register = (on, options) => {
       const out = new Date(first.pace.outAt)
       limits.push(
         <Text wrap="truncate-end" color={(first.percentUsed ?? 0) >= 80 ? RED : AMBER}>
-          {`⚠ ${LIMIT_NAMES[first.kind] ?? first.kind} al 100% ${WEEKDAYS[out.getDay()]} ${clockTime(out.toISOString())}`}        </Text>,
+          {`⚠ ${LIMIT_NAMES[first.kind] ?? first.kind} al 100% ${WEEKDAYS[out.getDay()]} ${clockTime(out.toISOString())}`}
+        </Text>,
       )
     }
 
