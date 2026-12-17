@@ -55,8 +55,17 @@ claude plugin install cruscotto --marketplace mikeleg/skills
 ## How the development skills fit together
 
 ```
-workspace-setup  →  shape-it  →  /to-spec  →  /to-tickets  →  (estimate)  →  /mattpocock-skills:implement  →  (bug?) /mattpocock-skills:tdd
-   the repo          the backlog    the hours      one slice       one fix
+workspace-setup                      the repo
+  ↓
+shape-it                             the map
+  ↓
+/to-spec  →  /to-tickets             the spec and the tickets
+  ↓
+estimate (optional)                  the hours
+  ↓
+/mattpocock-skills:implement         one ticket
+  ↓
+/mattpocock-skills:tdd (bug?)        one fix
 ```
 
 1. `workspace-setup` prepares the repo and `CLAUDE.md` once per project.
@@ -156,7 +165,7 @@ Each skill lives in `skills/<category>/<name>/SKILL.md`, with any reference file
 - New skill: add `skills/<category>/<name>/SKILL.md` with `name` and `description` in the frontmatter, add a row to the tables above and list it in the `description` of the `mikeleg-skills` entry in `.claude-plugin/marketplace.json`.
 - New agent: add `plugins/<name>/skills/` and an entry in `marketplace.json` with `source: "./"` and its `skills` paths (they can include skills from `skills/`).
 - New mod: add `mods/<name>/` with its own `.claude-plugin/plugin.json` and an entry in `marketplace.json`.
-- Release: bump `version` in the plugin's `marketplace.json` entry (in the mod's `plugin.json` for mods), and changing a skill that kowalski wraps (analyze, reply-draft, log-task-hours, product-video, shape-it, estimate, workspace-setup) needs a kowalski bump too. Installed plugins update only when the version changes.
+- Release: bump `version` in the plugin's `marketplace.json` entry (in the mod's `plugin.json` for mods), and changing a skill that kowalski wraps (analyze, reply-draft, log-task-hours, product-video, shape-it, estimate, workspace-setup) or `brand-voice`, which analyze, reply-draft and product-video read, needs a kowalski bump too. Installed plugins update only when the version changes.
 
 ## License
 

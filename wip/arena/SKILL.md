@@ -66,7 +66,7 @@ Each subagent returns at most 15 lines, in this form:
 Route: what to do, in 3-5 lines
 Bet: the assumption this route depends on
 Weakest point: where the route fails first
-Cost: order of magnitude, in hours of human work with an agent
+Cost: order of magnitude, in hours of agentic work (active Claude Code session time)
 Reversibility: one-way door | two-way door
 Kill signal: the fact that proves this route wrong
 First step: one action

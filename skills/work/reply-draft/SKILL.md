@@ -8,8 +8,9 @@ Prepare a reply draft in Outlook through the Microsoft 365 connector. The draft 
 
 1. **Find the customer email** (`outlook_email_search`, then `read_resource` on `mail:///messages/{id}`):
    - `$ARGUMENTS` is a sender (address or name) or subject text: search with it.
-   - `$ARGUMENTS`, or the conversation, is an Azure DevOps work item id: run `az boards work-item show --id <id> --expand relations -o json` (org from the `az devops configure` defaults) and extract the customer email clues from description, history, attachments and links (sender, subject, date, quoted text). Search Outlook with those.
+   - `$ARGUMENTS`, or the conversation, is an Azure DevOps work item id: run `az boards work-item show --id <id> --org <org> --expand relations -o json` and extract the customer email clues from description, history, attachments and links (sender, subject, date, quoted text). Search Outlook with those.
    - No argument: take the newest email in Inbox (order: newest).
+   - `<org>`: use the default from `az devops configure --list`. If there is no default, derive it from `git remote get-url origin` (`https://dev.azure.com/<org>`). If there is no Azure DevOps remote, ask the user once.
    - If several candidates match or you are unsure, ask ONE question listing them (sender, subject, date).
 2. **Gather context**:
    - Read the whole thread (search by subject/conversation), including the user's own earlier replies in Sent Items. Copy their tone, formality (tu/Lei, you/vous...), greeting and sign-off.

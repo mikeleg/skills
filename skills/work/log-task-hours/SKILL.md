@@ -6,7 +6,7 @@ argument-hint: "[ticket-id]"
 
 Log the actual hours on an Azure DevOps ticket (any organization and project). The user does NOT provide hours or title: you deduce them.
 
-0. **Organization and assignee**: `<org>` is the default from `az devops configure --list` (`organization = ...`); `<me>` is `az account show --query user.name -o tsv`. If either is missing, ask once for it.
+0. **Organization and assignee**: `<org>` is the default from `az devops configure --list` (`organization = ...`). If there is no default, derive it from `git remote get-url origin` (`https://dev.azure.com/<org>`). `<me>` is `az account show --query user.name -o tsv`. If either is still missing, ask once for it.
 1. **Ticket**: from `$ARGUMENTS`; otherwise from the current conversation, the branch name or folders like `Ticket-<id>`. If several candidates remain, or none, ask which one (a single question).
 2. **Parent**: `az boards work-item show --id <id> --org <org> --expand relations -o json` → `System.TeamProject`, `System.AreaPath`, `System.IterationPath`, `System.Title`, children (`System.LinkTypes.Hierarchy-Forward`).
 3. **Hours already logged**: for each child Task read `Custom.Effectivedate` (or `System.CreatedDate` if missing); take the most recent as `<from>`, so the same work is not counted twice. With no child Tasks there is no `<from>`: run the script without `--dal`.
