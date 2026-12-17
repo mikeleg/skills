@@ -1,12 +1,12 @@
 ---
 name: mikeleg-brand
 description: >-
-  Complete brand system for mikeleg (Michele Gatti), visual and written. Use for any task involving mikeleg's brand: HTML/CSS/React with brand colors and fonts, presentations or documents with brand styling, logo use, and text in mikeleg's voice (LinkedIn posts, blog articles, emails, bios, README files, social copy). Also trigger when asked to "use my brand", "use my colors", "match my style", "humanize", "fix the tone", "make it sound like me", "rewrite in my voice", or "make it less AI". The writing voice lives in the brand-voice skill next to this one.
+  Visual brand system for mikeleg (Michele Gatti). Use for any visual task with mikeleg's brand: HTML/CSS/React with brand colors and fonts, presentations or documents with brand styling, logo use. Also trigger when asked to "use my brand", "use my colors" or "match my style" for a visual artifact. For text in mikeleg's voice, use the brand-voice skill.
 ---
 
 # mikeleg Brand System
 
-Complete brand identity for **mikeleg** (Michele Gatti), senior full stack developer. Covers visual identity, writing voice, and AI-pattern removal.
+Visual brand identity for **mikeleg** (Michele Gatti), senior full stack developer. The writing voice and the AI-pattern removal are in the `brand-voice` skill.
 
 ## Table of contents
 
@@ -14,10 +14,9 @@ Complete brand identity for **mikeleg** (Michele Gatti), senior full stack devel
 |---|---|---|
 | **Quick reference** (below) | Essential values at a glance | Always — start here |
 | [`references/visual-identity.md`] | Design principles, logo, colors, contrast data, typography, tagline | Building any visual artifact (HTML, slides, docs, posters) |
-| [`${CLAUDE_SKILL_DIR}/../brand-voice/references/voice-tone.md`] | Voice principles, tone by context, language and formatting rules | Writing any text in mikeleg's voice |
-| [`${CLAUDE_SKILL_DIR}/../brand-voice/references/humanizer.md`] | Banned words, structural anti-patterns, final-pass checklist, signature elements | Reviewing or rewriting text to remove AI tells |
+| [`${CLAUDE_SKILL_DIR}/../brand-voice/SKILL.md`] | Writing voice, kill list, final pass | Writing the text of a visual artifact |
 
-Read only the reference file(s) you need, most tasks require one or two. For short texts the rules in `${CLAUDE_SKILL_DIR}/../brand-voice/SKILL.md` are enough; the writing voice is maintained there only, so edit it there.
+The writing voice is in `brand-voice` only. Edit it there.
 
 ---
 
@@ -31,16 +30,6 @@ CHEVRON:    #1f93a8 on light, #8fd6e0 on dark and brand backgrounds
 TEXT:       #1f2d3d on light, #f8fafc on dark, #5b6b7d secondary
 LINKS:      Primary on light, Bright only on Ink, Sky on Navy cards
 FONTS:      IBM Plex Mono (logo), Plus Jakarta Sans (body), Outfit (headings)
-VOICE:      direct, curious, warm, opinionated-with-humility
-LANGUAGE:   EN (tech), IT (community/personal)
-FORMATTING: minimal bold, no emoji walls, sentence case headers
-KILL LIST:  delve, crucial, landscape, tapestry, vibrant, nestled,
-            groundbreaking, seamless, additionally, foster, garner,
-            underscore, showcase, embark, "it's worth noting"
-MAX:        1 em dash, 1 exclamation mark, 2 emoji (casual only)
-MUST HAVE:  concrete detail, genuine question, first person
-MUST NOT:   preambles, rule-of-three, significance inflation,
-            chatbot artifacts, generic conclusions, synonym cycling
 ```
 
 Visual defaults: light background, white cards with a 1px `#dde8f5` border, no shadows, no gradients, the cyan chevron as the only saturated element. The old palette (`#0a1628`, `#2563eb`, `#06b6d4`) is deprecated: migrate it if you meet it in existing files.

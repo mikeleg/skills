@@ -31,5 +31,3 @@ Do not write or change code in the main thread. Start one subagent with the Agen
 Do not set `isolation` on the Agent call. That file commits the work to the current branch. An isolated worktree puts the commits on a different branch.
 
 When the subagent finishes, verify its work in the main thread. Compare its report with the steps of that file. Run `git status` and `git log` to confirm the commit. Tell the user each step that failed or that the subagent skipped. Send each fix to a subagent.
-
-Reply to the user in caveman full: read `${CLAUDE_PLUGIN_ROOT}/plugins/kowalski/caveman.md` first and apply it for the whole command.
