@@ -16,6 +16,14 @@ Take the problem described by $ARGUMENTS (if empty, from the user's message; if 
    - **Docs** (`model: haiku`): sources are whatever exists: tracker wiki, in-repo docs (`docs/`, `wiki/`, README, CLAUDE.md/AGENTS.md, ADRs, the glossary `GLOSSARY.md` / `GLOSSARY-MAP.md`). Before launching, clone a wiki repo into the scratchpad yourself (Explore agents are read-only; some files fail checkout on Windows, ignore them) and pass the path. Search the keywords, favoring the sections for the current repo's product (Troubleshooting, Procedures, Projects). If the docs say nothing, the subagent must say so explicitly, so you don't mistake a silent search for "no documentation".
    - **Git history and branches** (`model: sonnet`): relevant code may not be on the main branch. `git log --all --oneline -i --grep=<word>`, `git branch -a --contains <commit>`, `git grep <pattern> <branch>`; linked PRs usually explain current behavior. Report relevant commits, PRs, branches.
    - **Code** (`model: sonnet`): for each request find the file and line causing the behavior (`path:line`) and all callers (grep), including SQL scripts/views/SPs in the repo.
+   - **Graph first**: before you launch the subagents, look for `graphify-out/graph.json` at the repo root (`git rev-parse --show-toplevel`). Also check that the `graphify` command runs. If both are true, give each subagent these steps for every grep in the current checkout:
+     1. For each keyword, run `graphify query "<keyword>" --graph graphify-out/graph.json`. For a symbol name, use `graphify def`, `graphify callers` or `graphify importers` with the same `--graph`.
+     2. If the name is ambiguous (exit code 3), query each candidate that fits the ticket.
+     3. Collect the source files of the nodes that the graph returns.
+     4. Grep only those files.
+     5. If the graph returns no node (exit code 4), or the grep finds nothing in those files, grep the full repo.
+     6. In the report, say for each keyword which search found it: graph or full grep.
+     The graph knows only the current checkout. For other branches (`git grep <pattern> <branch>`), always search in full. Without the graph or the command, all subagents search in full.
 3. **Data** (main thread, only if the problem involves data): find the data source of the product. It can be a database, an API, log files, exported files or a connector/MCP in the session.
    - First, look for an MCP server in the session that reads this source, for example a SQL Server MCP with an `execute_sql` tool. Use it before any other connection.
    - If that MCP server is configured but did not connect, tell the user to reconnect it with `/mcp`. Do not change to a different connection without the user's approval.
