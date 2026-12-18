@@ -1,6 +1,6 @@
 ---
 name: implementa
-description: Kowalski, implementa! Implements a slice, spec or ticket test-first, using Matt Pocock's implement skill. Use ONLY when the user calls Kowalski by name to implement, e.g. "/kowalski:implementa S1", "/kowalski:implementa 15307", "kowalski, implementa il fix".
+description: Kowalski, implementa! Implements a slice, spec or ticket test-first, using Matt Pocock's implement skill, then reviews it with the review skill. Use ONLY when the user calls Kowalski by name to implement, e.g. "/kowalski:implementa S1", "/kowalski:implementa 15307", "kowalski, implementa il fix".
 argument-hint: "[slice id, ticket id or spec path]"
 ---
 
@@ -11,23 +11,32 @@ Matt Pocock's `implement` cannot run with the Skill tool. Its frontmatter sets `
 
 The work to implement is: "$ARGUMENTS". If it is empty, no work was given: ask the user what to implement.
 
-Split the steps of that file between the main thread and one subagent.
+Split the steps of that file between the main thread and subagents. The review of that file uses the `review` skill of this repo, not `code-review`.
 
 In the main thread, do the steps that need the user. A subagent cannot ask the user.
 
 - If the work is a ticket reference, fetch the ticket. State its title. If the reference is ambiguous, ask the user.
 - Propose the seams under test to the user. `mattpocock-skills:tdd` tests only at seams that the user confirmed. Wait for the confirmation.
-- Run `git rev-parse HEAD`. The result is the fixed point for `mattpocock-skills:code-review`.
+- Run `git rev-parse HEAD`. The result is the fixed point for the review.
 
-Do not write or change code in the main thread. Start one subagent with the Agent tool. Give the subagent all the other steps of that file. Put these items in the prompt of the subagent:
+Do not write or change code in the main thread. Start one subagent with the Agent tool. Give the subagent the steps of that file up to the commit. Put these items in the prompt of the subagent:
 
 - The full path of that file, and the instruction to follow it exactly, skipping its frontmatter.
+- The instruction to stop after the commit. The review is not part of its work.
 - The work to implement. For a ticket, include its title and its text.
-- The skill names: `mattpocock-skills:tdd` for `tdd`, and `mattpocock-skills:code-review` for `code-review`.
+- The skill name `mattpocock-skills:tdd` for `tdd`.
 - The confirmed seams, as the pre-agreed seams of `tdd`.
-- The fixed point, as the commit that `code-review` reviews from.
 - The instruction to work in the current checkout, on the current branch.
 
 Do not set `isolation` on the Agent call. That file commits the work to the current branch. An isolated worktree puts the commits on a different branch.
 
-When the subagent finishes, verify its work in the main thread. Compare its report with the steps of that file. Run `git status` and `git log` to confirm the commit. Tell the user each step that failed or that the subagent skipped. Send each fix to a subagent.
+When the subagent finishes, verify its work in the main thread. Compare its report with the steps of that file. Run `git status` and `git log` to confirm the commit. Tell the user each step that failed or that the subagent skipped.
+
+Then do the review in the main thread:
+
+1. Read `${CLAUDE_PLUGIN_ROOT}/skills/development/review/SKILL.md` and follow it exactly, skipping its frontmatter.
+2. In that file, ARGUMENTS stands for the fixed point.
+3. If the work is a ticket or a spec path, use it as the spec of its step 2. Otherwise, find the spec as its step 2 says.
+4. Show its report to the user.
+
+Send each fix to a subagent. The subagent commits each fix on top of the work. Do not set `isolation` on that Agent call.
