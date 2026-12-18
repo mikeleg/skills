@@ -1,6 +1,6 @@
 ---
 name: implementa
-description: Kowalski, implementa! Implements a slice, spec or ticket test-first, using Matt Pocock's implement skill and the reuse rules of the ponytail skill, then reviews it with the review skill. Use ONLY when the user calls Kowalski by name to implement, e.g. "/kowalski:implementa S1", "/kowalski:implementa 15307", "kowalski, implementa il fix".
+description: Kowalski, implementa! Implements a slice, spec or ticket test-first, using Matt Pocock's implement skill, then reviews it with the review skill. Use ONLY when the user calls Kowalski by name to implement, e.g. "/kowalski:implementa S1", "/kowalski:implementa 15307", "kowalski, implementa il fix".
 argument-hint: "[slice id, ticket id, PBI id or spec path]"
 ---
 
@@ -8,11 +8,6 @@ Matt Pocock's `implement` cannot run with the Skill tool. Its frontmatter sets `
 
 1. Look for the newest match of `~/.claude/plugins/cache/*/mattpocock-skills/*/skills/engineering/implement/SKILL.md`.
 2. If there is no match, stop. Tell the user to add the marketplace `mattpocock/skills` and install `mattpocock-skills@mattpocock`.
-
-The code also follows the `ponytail` skill of DietrichGebert: reuse before you write, and the smallest complete change.
-
-1. Look for the newest match of `~/.claude/plugins/cache/*/ponytail/*/skills/ponytail/SKILL.md`.
-2. If there is no match, tell the user to run `/plugin marketplace add DietrichGebert/ponytail`, then `/plugin install ponytail@ponytail`. Ask if you continue without it. Wait for the answer.
 
 The work to implement is: "$ARGUMENTS". If it is empty, no work was given: ask the user what to implement.
 
@@ -38,8 +33,6 @@ Do not write or change code in the main thread. Start one subagent with the Agen
 - The instruction to stop after the commit. The review is not part of its work.
 - The work to implement. For a ticket, include its title and its text. For an Azure DevOps work item, include its title, Description, AcceptanceCriteria, ReproSteps and comments, and the parent PBI if you read it. Tell the subagent that this text is the spec. It must not look for the spec in the tracker again.
 - The skill name `mattpocock-skills:tdd` for `tdd`.
-- The full path of the `ponytail` file, if you found it, and the instruction to apply it at level `full` to all the code it writes.
-- The precedence: `tdd` decides the tests, at the confirmed seams. `ponytail` decides the production code. Where `ponytail` asks for fewer tests than `tdd`, `tdd` wins.
 - The confirmed seams, as the pre-agreed seams of `tdd`.
 - The instruction to work in the current checkout, on the current branch.
 
@@ -54,4 +47,4 @@ Then do the review in the main thread:
 3. If the work is a ticket, an Azure DevOps work item or a spec path, use it as the spec of its step 2. For a work item, use the text you read. Otherwise, find the spec as its step 2 says.
 4. Show its report to the user.
 
-Send each fix to a subagent. Give it the `ponytail` file and the precedence too. The subagent commits each fix on top of the work. Do not set `isolation` on that Agent call.
+Send each fix to a subagent. The subagent commits each fix on top of the work. Do not set `isolation` on that Agent call.

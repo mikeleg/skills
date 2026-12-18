@@ -29,7 +29,7 @@
     {
       "name": "kowalski",
       "source": "./",
-      "description": "Kowalski, analysis! Analyzes a ticket, issue or bug report (Azure DevOps, GitHub, Jira or pasted text) and finds where the problem is (/kowalski:analisi). Also /kowalski:pianifica (shape-it), /kowalski:stima (estimate), /kowalski:prepara (workspace-setup), /kowalski:implementa (Pocock's implement with ponytail's reuse rules, then review), /kowalski:email (reply-draft), /kowalski:ore (log-task-hours) and /kowalski:video (product-video).",
+      "description": "Kowalski, analysis! Analyzes a ticket, issue or bug report (Azure DevOps, GitHub, Jira or pasted text) and finds where the problem is (/kowalski:analisi). Also /kowalski:pianifica (shape-it), /kowalski:stima (estimate), /kowalski:prepara (workspace-setup), /kowalski:implementa (Pocock's implement, then review), /kowalski:email (reply-draft), /kowalski:ore (log-task-hours) and /kowalski:video (product-video).",
       "version": "0.30.0",
       "license": "MIT",
       "author": {
