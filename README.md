@@ -75,6 +75,7 @@ estimate (optional)                  the hours
 5. `/mattpocock-skills:tdd` (Matt Pocock's `mattpocock-skills` plugin) builds a feature or fixes a bug test-first, red → green → refactor.
 6. `/mattpocock-skills:codebase-design` (same plugin) is the shared vocabulary of `tdd`; `brand-voice` is the shared writing voice of the skills that write for a person.
 7. `analyze` reads a ticket or bug report and finds where the problem is, before `/mattpocock-skills:tdd` or `/mattpocock-skills:implement` fix it.
+8. `review` reviews a branch or a PR against the repo's standards and against its spec. On Azure DevOps it also finds the spec in the associated PBI.
 
 Each skill also works on its own: `shape-it` works in a chat without a codebase.
 
@@ -88,6 +89,7 @@ Each skill also works on its own: `shape-it` works in a chat without a codebase.
 | `shape-it` | Plans the work as a wayfinder map of decision tickets (Matt Pocock's `mattpocock-skills` plugin) with fixed limits on grilling and tickets, in three profiles: `zero-spec`, `with-spec`, `feature`. Then run `/to-spec` and `/to-tickets`. | Optional: `gh` or `az` to publish the backlog to GitHub Issues or Azure DevOps Boards. |
 | `estimate` | Estimates the agentic work time (hours of active Claude Code session, not human time) of the tickets from `/to-tickets`: min / probable / max per ticket from a Size it assigns, widened for open risks, plus analysis, setup, deploy and correction lines. Gives a probable total for planning and a prudent one for a customer quote, writes `estimate.md` next to `spec.md` (and optionally a `summary.md` for a reader who knows nothing about the project), can set `OriginalEstimate` on Azure DevOps work items or an `estimate:<h>h` label on GitHub issues, and suggests recalibrated values from logged actuals. Runs after `/to-tickets`. | Optional: `az` to read or update Azure DevOps work items, `gh` to label GitHub issues. |
 | `analyze` | Analyzes a ticket, issue or bug report (Azure DevOps, GitHub, Jira or pasted text): cross-checks docs/wiki, code, git history and the database (read-only) to find where the problem is and propose the minimal fix. The answer is short and written for a person. | None to analyze pasted text. To read tickets: Azure CLI with the `azure-devops` extension, `gh`, or a connector for other trackers. Optional: [graphify](https://github.com/Graphify-Labs/graphify), with a `graphify-out/graph.json` in the repo, so that grep searches only the files the graph finds. |
+| `review` | Reviews the changes since a fixed point (commit, branch, tag) on two axes, in two parallel subagents: Standards (the repo's documented standards plus a baseline of Fowler code smells) and Spec (what the issue or spec asked for). If it finds no spec, it looks for the associated Azure DevOps PBI in the commit messages, the branch name and the PR. Copied from Matt Pocock's `code-review` (MIT). Call it with `/mikeleg-skills:review <fixed point> [spec path]`. | `git`. Optional: `az` with the azure-devops extension, to read the PBI. |
 
 ### Work
 
@@ -149,7 +151,7 @@ The pane's labels are in Italian.
 .claude-plugin/
   marketplace.json     # the mikeleg marketplace: defines mikeleg-skills and kowalski, lists each mod
 skills/
-  development/         # workspace-setup, shape-it, estimate, analyze
+  development/         # workspace-setup, shape-it, estimate, analyze, review
   work/                # log-task-hours, reply-draft
   content/             # brand-voice, mikeleg-brand, product-video
 plugins/
@@ -169,4 +171,4 @@ Each skill lives in `skills/<category>/<name>/SKILL.md`, with any reference file
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). `skills/development/review` is a copy of Matt Pocock's `code-review`, MIT, with its own `LICENSE` file.
