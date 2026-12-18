@@ -4,7 +4,7 @@ description: "Review the changes since a fixed point (commit, branch, tag, or me
 argument-hint: "<fixed point> [spec path]"
 ---
 
-Copied from Matt Pocock's `code-review` skill (https://github.com/mattpocock/skills, MIT License, Copyright (c) 2026 Matt Pocock; full text in `LICENSE` next to this file). The change: step 2 also looks for the associated Azure DevOps PBI.
+Copied from Matt Pocock's `code-review` skill (https://github.com/mattpocock/skills, MIT License, Copyright (c) 2026 Matt Pocock; full text in `LICENSE` next to this file). The changes: step 2 also looks for the associated Azure DevOps PBI, and the findings stay inside the files of the change (see _Scope_).
 
 The arguments are: "$ARGUMENTS". The first word is the fixed point. The rest is an optional spec path.
 
@@ -24,6 +24,8 @@ The issue tracker should have been provided to you. If not, tell the user to run
 Whatever the user said is the fixed point (a commit SHA, branch name, tag, `main`, `HEAD~5`, etc.). If they didn't specify one, ask for it.
 
 The diff is `git diff --merge-base <fixed-point>` plus the untracked files (`git ls-files --others --exclude-standard`). List the commits with `git log <fixed-point>..HEAD --oneline`.
+
+The **scope** is the list of files in the change: `git diff --merge-base <fixed-point> --name-only` plus the untracked files. For a PR, the fixed point is the base branch of the PR, so the scope is the files that the PR touches.
 
 Before going further, confirm the fixed point resolves (`git rev-parse <fixed-point>`) and the diff is non-empty. A bad ref or empty diff should fail here, not inside two parallel sub-agents.
 
@@ -72,6 +74,10 @@ Each smell reads *what it is* → *how to fix*; match it against the diff:
 
 Issue both sub-agent calls together, in the foreground, and aggregate the reports they return.
 
+Give both sub-agents the scope from step 1 and this rule:
+
+> A finding must point to a file in the scope. If you see a problem in a file outside the scope, do not report it as a finding. Put it in a separate list, "Outside the change", with the file and one line. A Spec finding about a missing requirement needs no file.
+
 **Standards sub-agent prompt** should include:
 
 - Both diff commands and the commit list.
@@ -88,9 +94,17 @@ If the spec is missing, skip the Spec sub-agent and note this in the final repor
 
 ### 5. Aggregate
 
+Check each finding against the scope. Move each finding about a file outside the scope to the suggestions.
+
 Present the two reports under `## Standards` and `## Spec` headings, verbatim or lightly cleaned. Do **not** merge or rerank findings, because the two axes are deliberately separate (see _Why two axes_).
 
 End with a one-line summary: total findings per axis, and the worst issue _within each axis_ (if any). Don't pick a single winner across axes: that's the reranking the separation exists to prevent.
+
+After the summary, add `## Suggestions outside the change`, only if there are any. Merge the "Outside the change" lists of both sub-agents. Write each item as a suggestion, not as a finding: file, one line, no severity. Do not count the suggestions in the totals.
+
+## Scope
+
+The review judges the change, not the codebase. A note about a file that the change does not touch is not a finding of the change. It goes to the suggestions, so the author can open separate work for it.
 
 ## Why two axes
 
