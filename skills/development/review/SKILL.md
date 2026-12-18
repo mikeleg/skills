@@ -1,12 +1,15 @@
 ---
 name: review
 description: "Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes: Standards (does the code follow this repo's documented coding standards?) and Spec (does the code match what the originating issue/spec, or the associated Azure DevOps PBI, asked for?). Runs both reviews in parallel sub-agents and reports them side by side. Use when the user wants a two-axis review against standards and spec of a branch, a PR or work-in-progress changes, or asks to \"review since X\"."
-argument-hint: "<fixed point> [spec path]"
+argument-hint: "<fixed point> [spec path] [--notes]"
 ---
 
-Copied from Matt Pocock's `code-review` skill (https://github.com/mattpocock/skills, MIT License, Copyright (c) 2026 Matt Pocock; full text in `LICENSE` next to this file). The change: step 2 also looks for the associated Azure DevOps PBI.
+Copied from Matt Pocock's `code-review` skill (https://github.com/mattpocock/skills, MIT License, Copyright (c) 2026 Matt Pocock; full text in `LICENSE` next to this file). The changes: step 2 also looks for the associated Azure DevOps PBI, and the findings stay inside the code that the change touches (see _Scope_).
 
-The arguments are: "$ARGUMENTS". The first word is the fixed point. The rest is an optional spec path.
+The arguments are: "$ARGUMENTS".
+
+- `--notes`, in any position, turns on the notes outside the PR (see step 5). Without it, the notes are off.
+- Of the other words, the first is the fixed point. The rest is an optional spec path.
 
 Two-axis review of the changes since a fixed point the user supplies:
 
@@ -24,6 +27,8 @@ The issue tracker should have been provided to you. If not, tell the user to run
 Whatever the user said is the fixed point (a commit SHA, branch name, tag, `main`, `HEAD~5`, etc.). If they didn't specify one, ask for it.
 
 The diff is `git diff --merge-base <fixed-point>` plus the untracked files (`git ls-files --others --exclude-standard`). List the commits with `git log <fixed-point>..HEAD --oneline`.
+
+The **scope** is the code that the change touches: the hunks of `git diff --merge-base <fixed-point>` plus the untracked files. For a PR, the fixed point is the base branch of the PR, so the scope is the code that the PR adds, changes or removes. A line that the change does not touch is outside the scope, also in a file of the change.
 
 Before going further, confirm the fixed point resolves (`git rev-parse <fixed-point>`) and the diff is non-empty. A bad ref or empty diff should fail here, not inside two parallel sub-agents.
 
@@ -72,6 +77,10 @@ Each smell reads *what it is* → *how to fix*; match it against the diff:
 
 Issue both sub-agent calls together, in the foreground, and aggregate the reports they return.
 
+Give both sub-agents the scope from step 1 and this rule:
+
+> A finding must point to code in a hunk of the diff. If you see a problem in code that the change does not touch, do not report it as a finding, also when it is in a file of the change. With the notes on, put it in a separate list, "Outside the change", with `path:line` and one line. With the notes off, leave it out. A Spec finding about a missing requirement needs no hunk.
+
 **Standards sub-agent prompt** should include:
 
 - Both diff commands and the commit list.
@@ -88,9 +97,17 @@ If the spec is missing, skip the Spec sub-agent and note this in the final repor
 
 ### 5. Aggregate
 
+Check each finding against the hunks of the diff. Move each finding about code outside the hunks to the notes. With the notes off, delete it.
+
 Present the two reports under `## Standards` and `## Spec` headings, verbatim or lightly cleaned. Do **not** merge or rerank findings, because the two axes are deliberately separate (see _Why two axes_).
 
 End with a one-line summary: total findings per axis, and the worst issue _within each axis_ (if any). Don't pick a single winner across axes: that's the reranking the separation exists to prevent.
+
+With `--notes`, add `## Notes outside the PR` after the summary, only if there are any. Merge the "Outside the change" lists of both sub-agents. Write each item as a note, not as a finding: `path:line`, one line, no severity. Do not count the notes in the totals. The notes are not points to close on the PR.
+
+## Scope
+
+The review judges the change, not the codebase. A problem in code that the change does not touch is not a finding of the change, also in a file of the change. Otherwise the PR takes in extra work that nobody asked for. With `--notes`, the problem goes to the notes, so the author can open separate work for it. Without it, the review does not report the problem.
 
 ## Why two axes
 
