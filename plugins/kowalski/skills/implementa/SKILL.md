@@ -1,7 +1,7 @@
 ---
 name: implementa
 description: Kowalski, implementa! Implements a slice, spec or ticket test-first, using Matt Pocock's implement skill, then reviews it with the review skill. Use ONLY when the user calls Kowalski by name to implement, e.g. "/kowalski:implementa S1", "/kowalski:implementa 15307", "kowalski, implementa il fix".
-argument-hint: "[slice id, ticket id, PBI id or spec path]"
+argument-hint: "[slice id, ticket id or spec path]"
 ---
 
 Matt Pocock's `implement` cannot run with the Skill tool. Its frontmatter sets `disable-model-invocation: true`. Read the file instead.
@@ -15,15 +15,7 @@ Split the steps of that file between the main thread and subagents. The review o
 
 In the main thread, do the steps that need the user. A subagent cannot ask the user.
 
-- If the work is an Azure DevOps work item id, read the work item from Azure DevOps. The work item holds the spec to implement. It is an Azure DevOps id when the work is a number and `git remote get-url origin` is on `dev.azure.com` or `visualstudio.com`.
-  1. Get org and project from the remote, as `analyze` does: `ORG=https://dev.azure.com/<org>` and `PROJECT=<project>`. Never guess them. If the remote does not show them, ask the user.
-  2. Run `az boards work-item show --id <id> --org $ORG --expand all -o json`. Read Title, Description and AcceptanceCriteria. For a Bug, also read ReproSteps.
-  3. Read the comments: REST `GET $ORG/$PROJECT/_apis/wit/workItems/<id>/comments?api-version=7.1-preview.4`. They can change the spec.
-  4. If the work item is a Task, also read its parent PBI (`System.LinkTypes.Hierarchy-Reverse`).
-  5. If the work item has no Description and no AcceptanceCriteria, stop. Tell the user that the PBI has no spec to implement.
-  6. If `az account show` fails, stop. Tell the user to run `az login`.
-  7. State the title of the work item.
-- If the work is another ticket reference, fetch the ticket. State its title. If the reference is ambiguous, ask the user.
+- If the work is a ticket reference, fetch the ticket. State its title. If the reference is ambiguous, ask the user.
 - Propose the seams under test to the user. `mattpocock-skills:tdd` tests only at seams that the user confirmed. Wait for the confirmation.
 - Run `git rev-parse HEAD`. The result is the fixed point for the review.
 
@@ -31,7 +23,7 @@ Do not write or change code in the main thread. Start one subagent with the Agen
 
 - The full path of that file, and the instruction to follow it exactly, skipping its frontmatter.
 - The instruction to stop after the commit. The review is not part of its work.
-- The work to implement. For a ticket, include its title and its text. For an Azure DevOps work item, include its title, Description, AcceptanceCriteria, ReproSteps and comments, and the parent PBI if you read it. Tell the subagent that this text is the spec. It must not look for the spec in the tracker again.
+- The work to implement. For a ticket, include its title and its text.
 - The skill name `mattpocock-skills:tdd` for `tdd`.
 - The confirmed seams, as the pre-agreed seams of `tdd`.
 - The instruction to work in the current checkout, on the current branch.
@@ -44,7 +36,7 @@ Then do the review in the main thread:
 
 1. Read `${CLAUDE_PLUGIN_ROOT}/skills/development/review/SKILL.md` and follow it exactly, skipping its frontmatter.
 2. In that file, ARGUMENTS stands for the fixed point.
-3. If the work is a ticket, an Azure DevOps work item or a spec path, use it as the spec of its step 2. For a work item, use the text you read. Otherwise, find the spec as its step 2 says.
+3. If the work is a ticket or a spec path, use it as the spec of its step 2. Otherwise, find the spec as its step 2 says.
 4. Show its report to the user.
 
 Send each fix to a subagent. The subagent commits each fix on top of the work. Do not set `isolation` on that Agent call.
