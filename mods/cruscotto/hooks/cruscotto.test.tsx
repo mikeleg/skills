@@ -210,6 +210,47 @@ test('limiti: passato il reset ricordato, la settimana avanza di sette giorni', 
   await ui.unmount()
 })
 
+test('limiti: la settimana di Fable ha la sua riga, con ritmo e reset', async ($, on) => {
+  mock.clock(on, { now: NOW })
+  mock.store(on)
+  host(on)
+  const at = (hours: number) => new Date(NOW + hours * 3_600_000).toISOString()
+  on('session.usage', () => ({
+    value: usage({
+      rateLimits: [
+        { kind: 'seven_day', percentUsed: 10, resetsAt: at(3 * 24 + 4) },
+        { kind: 'seven_day_fable', percentUsed: 30, resetsAt: at(3 * 24 + 4) },
+      ],
+    }),
+  }))
+  on('agent.list', () => ({ value: [] }))
+
+  for (const surface of SURFACES) {
+    const ui = await $.ui.mount({ ...PANE, surface })
+    // 30% in 92 hours of 168: the same pace and reset column as the 7-day row.
+    expect((await ui.find({ type: 'Text', text: /^Fable 7g/ }))?.text).toMatch(new RegExp(`^Fable 7g ━{5}─{11}  30%  →55%  ◷ {3}3g 4h$`))
+    await ui.unmount()
+  }
+})
+
+test('limiti: passato il reset ricordato, anche la settimana di Fable avanza di sette giorni', async ($, on) => {
+  mock.clock(on, { now: NOW })
+  mock.store(on, { resets: { seven_day_fable: new Date(NOW - 3_600_000).toISOString() } })
+  host(on)
+  on('session.usage', () => ({ value: usage() }))
+  on('agent.list', () => ({ value: [] }))
+  on('session.start', () => ({ cwd: '/r' }))
+  on('command.register', () => ({ value: { command: 'cruscotto' } }))
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('ui.close', () => ({ value: undefined }))
+  on('ui.status', () => ({ value: undefined }))
+  await $.session.start({ cwd: '/r', surface: 'terminal', isInteractive: true })
+
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect((await ui.find({ type: 'Text', text: /^Fable 7g/ }))?.text).toMatch(/^Fable 7g ─{16} {4}– {8}◷ ≈6g 23h$/)
+  await ui.unmount()
+})
+
 test('limiti: un reset letto resta per la sessione dopo', async ($, on) => {
   mock.clock(on, { now: NOW })
   const reset = new Date(NOW + 50 * 3_600_000).toISOString()

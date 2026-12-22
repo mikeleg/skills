@@ -28,7 +28,12 @@ const RESET_WIDTH = 7
 const DAY_MS = 24 * 60 * 60_000
 const WEEK_MS = 7 * DAY_MS
 /** How long the windows with a known length last. */
-const WINDOW_MS: Record<string, number> = { five_hour: 5 * 60 * 60_000, seven_day: WEEK_MS }
+/**
+ * Fable's weekly window: the host does not document its kind, so the name is a guess
+ * that follows the API's per-model weekly limits (seven_day_opus, seven_day_sonnet).
+ */
+const FABLE_WEEK = 'seven_day_fable'
+const WINDOW_MS: Record<string, number> = { five_hour: 5 * 60 * 60_000, seven_day: WEEK_MS, [FABLE_WEEK]: WEEK_MS }
 /** The share of a window that must have passed before its pace says anything. */
 const PACE_FROM = 0.1
 /** The `$.store` key of the last reset seen of each window. */
@@ -36,7 +41,7 @@ const RESETS_KEY = 'resets'
 /** The `$.store` key of the week's use at the day's first reading. */
 const DAY_KEY = 'day'
 /** The windows that keep their row with a remembered reset when a reading leaves them out. */
-const KEPT_LIMITS = ['five_hour', 'seven_day']
+const KEPT_LIMITS = ['five_hour', 'seven_day', FABLE_WEEK]
 const BRANCH_REFRESH_MS = 30_000
 const BREAKDOWN_REFRESH_MS = 60_000
 const STATUS_DEBOUNCE_MS = 200
@@ -112,6 +117,7 @@ type AgentRow = AgentInfo & Partial<CruscottoAgent>
 const LIMIT_NAMES: Record<string, string> = {
   five_hour: '5 ore',
   seven_day: '7 giorni',
+  [FABLE_WEEK]: 'Fable 7g',
   spend_limit: 'Spesa',
 }
 /** /context's category names, shortened for the legend; any other keeps its own. */
@@ -265,7 +271,7 @@ function resetFor(kind: string, reported: string | undefined, now: number): { at
   if (seen === undefined) return { isRemembered: false }
   let at = Date.parse(seen)
   if (Number.isNaN(at)) return { isRemembered: false }
-  if (kind === 'seven_day') while (at <= now) at += WEEK_MS
+  if (WINDOW_MS[kind] === WEEK_MS) while (at <= now) at += WEEK_MS
   return at > now ? { at: new Date(at).toISOString(), isRemembered: true } : { isRemembered: false }
 }
 
