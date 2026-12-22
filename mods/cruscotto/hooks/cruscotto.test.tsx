@@ -1313,3 +1313,58 @@ test('tooltip: vicino al fondo del pannello la scheda si apre sopra la riga', as
   expect(hiddenCard?.props.top).toBe(14 - 9)
   await ui.unmount()
 })
+
+test('limiti: la settimana di Fable resta in vista con n/d quando la lettura non la porta', async ($, on) => {
+  mock.clock(on, { now: NOW })
+  mock.store(on)
+  host(on)
+  let limits: SessionUsage['rateLimits'] = []
+  on('session.usage', () => ({ value: usage({ rateLimits: limits }) }))
+  on('agent.list', () => ({ value: [] }))
+
+  // No reading at all: no Fable row, the section says so.
+  let ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect(await ui.find({ type: 'Text', text: /^Fable 7g/ })).toBeUndefined()
+  await ui.unmount()
+
+  // A reading without Fable's week: its row stays, empty, with n/d.
+  limits = [{ kind: 'seven_day', percentUsed: 44, resetsAt: new Date(NOW + 39 * 3_600_000).toISOString() }]
+  for (const surface of SURFACES) {
+    ui = await $.ui.mount({ ...PANE, surface })
+    expect((await ui.find({ type: 'Text', text: /^Fable 7g/ }))?.text).toBe(`Fable 7g ${'─'.repeat(LIMIT_CELLS)}    –${' '.repeat(8)}◷ n/d`)
+    await ui.unmount()
+  }
+})
+
+test('modello principale: chiesto alla sessione prima del primo turno completo', async ($, on) => {
+  mock.clock(on, { now: NOW })
+  host(on)
+  on('session.usage', () => ({ value: usage() }))
+  on('agent.list', () => ({ value: [] }))
+  on('session.model', () => ({ value: 'claude-opus-5-5' }))
+
+  for (const surface of SURFACES) {
+    const ui = await $.ui.mount({ ...PANE, surface })
+    expect((await ui.find({ type: 'Text', text: /· effort/ }))?.text).toBe('opus 5.5 · effort non disponibile')
+    await ui.unmount()
+  }
+})
+
+test('dove vanno i token: in un pannello stretto il nome si accorcia e i numeri restano', async ($, on) => {
+  mock.clock(on, { now: NOW })
+  host(on)
+  on('session.usage', () => ({ value: usage() }))
+  on('agent.list', () => ({ value: [] }))
+  on('tool.call', () => ({ result: {}, text: 'x'.repeat(48_000) }))
+
+  await $.tool.call({ tool: 'mcp__claude_ai_Slack__slack_search_public_and_private', query: 'x' })
+
+  for (const surface of SURFACES) {
+    const ui = await $.ui.mount({ ...PANE, surface, props: { ...PANE.props, bodyColumns: 40 } })
+    const row = (await ui.find({ type: 'Text', text: /^dai tool/ }))?.text ?? ''
+    // The MCP prefix goes, the name is clipped, the numbers stay whole within 40 columns.
+    expect(row).toBe('dai tool Slack sl…  12k tok · 1 chiamata')
+    expect(row.length).toBeLessThanOrEqual(40)
+    await ui.unmount()
+  }
+})

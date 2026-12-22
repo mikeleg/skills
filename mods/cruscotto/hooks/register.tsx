@@ -318,6 +318,12 @@ function baseName(path: string): string {
   return path.split(/[\\/]/).filter(Boolean).pop() ?? path
 }
 
+/** 'mcp__claude_ai_Slack__slack_search' -> 'Slack slack_search'; other tools stay as they are. */
+function toolName(name: string): string {
+  const [, server, tool] = /^mcp__(?:claude_ai_)?(.+?)__(.+)$/.exec(name) ?? []
+  return server === undefined ? name : `${server} ${tool}`
+}
+
 function clip(text: string, width: number): string {
   const line = text.replace(/\s+/g, ' ').trim()
   return line.length > width ? `${line.slice(0, width - 1)}…` : line
@@ -382,7 +388,7 @@ async function refreshContext($: EngineInterface, force = false): Promise<void> 
 /** The always-visible line: model, context, cache, active subagents, files edited and commands run. */
 async function refreshStatus($: EngineInterface): Promise<void> {
   try {
-    const [mainModel, known, usage, list, { files, commands }, { total }, ended] = await Promise.all([
+    const [reportedModel, known, usage, list, { files, commands }, { total }, ended] = await Promise.all([
       read($, model),
       read($, agents),
       $.session.usage(),
@@ -391,6 +397,7 @@ async function refreshStatus($: EngineInterface): Promise<void> {
       read($, ledger),
       read($, done),
     ])
+    const mainModel = reportedModel ?? await $.session.model().catch(() => null)
     const active = list.filter(a => ACTIVE.includes(a.status))
     activeAgents = active.length
     const models = [...new Set(active.flatMap(a => known[a.id]?.model ?? []).map(shortModel))]
@@ -764,7 +771,7 @@ export const register: Register = (on, options) => {
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const { Box, Text, Button } = $.ui.resolve(e)
-    const [usage, list, now, mainModel, known, cwd, mainEffort, cachedBranch, spent, out, shape, ended, tab] = await Promise.all([
+    const [usage, list, now, reportedModel, known, cwd, mainEffort, cachedBranch, spent, out, shape, ended, tab] = await Promise.all([
       $.session.usage(),
       $.agent.list(),
       $.clock.now(),
@@ -781,6 +788,8 @@ export const register: Register = (on, options) => {
     ])
     unseenTicks = 0
     tweening = false
+    // Before the main loop's first complete turn, ask the session for its model.
+    const mainModel = reportedModel ?? await $.session.model().catch(() => null)
 
     const width = Math.max(24, e.props.bodyColumns)
     const room = e.props.scroll?.bodyRows ?? e.viewport?.rows ?? 40
@@ -888,7 +897,10 @@ export const register: Register = (on, options) => {
     // Limits: 5 hours, then the week, then the rest, their resets in one column.
     rememberResets($, usage.rateLimits)
     const reported = new Set(usage.rateLimits.map(l => l.kind))
-    const kept = KEPT_LIMITS.filter(kind => !reported.has(kind) && resetFor(kind, undefined, now).at !== undefined)
+    // Fable's week keeps a row, n/d, whenever there are readings: the host may not report it.
+    const kept = KEPT_LIMITS.filter(kind => !reported.has(kind) && (
+      resetFor(kind, undefined, now).at !== undefined || (kind === FABLE_WEEK && usage.rateLimits.length > 0)
+    ))
     const windows: { kind: string; percentUsed?: number; resetsAt?: string }[] = [
       ...usage.rateLimits,
       ...kept.map(kind => ({ kind })),
@@ -1053,13 +1065,19 @@ export const register: Register = (on, options) => {
     const rankedRows = (id: string, label: string, tally: Record<string, { tokens: number; calls: number }>) => {
       const all = Object.entries(tally).filter(([, t]) => t.tokens > 0).sort((a, b) => b[1].tokens - a[1].tokens)
       const shown = all.slice(0, TOP_TOOLS)
-      const nameWidth = Math.max(0, ...shown.map(([name]) => name.length))
       const tokensWidth = Math.max(0, ...shown.map(([, t]) => tokens(t.tokens).length))
       const callsWidth = Math.max(0, ...shown.map(([, t]) => String(t.calls).length))
+      const numbersOf = (t: { tokens: number; calls: number }) =>
+        `  ${tokens(t.tokens).padStart(tokensWidth)} tok · ${String(t.calls).padStart(callsWidth)} ${callWord(t.calls)}`
+      // The numbers always fit: the name gets what is left of the row.
+      const numbersWidth = Math.max(0, ...shown.map(([, t]) => numbersOf(t).length))
+      const nameRoom = Math.max(6, width - indent.length - numbersWidth)
+      const names = shown.map(([name]) => clip(toolName(name), nameRoom))
+      const nameWidth = Math.max(0, ...names.map(n => n.length))
       return shown.map(([name, t], i) => {
         const row = groupRow(
           `${id}-${name}`, groupLabel(i, label), SECONDARY,
-          name.padEnd(nameWidth), `  ${tokens(t.tokens).padStart(tokensWidth)} tok · ${String(t.calls).padStart(callsWidth)} ${callWord(t.calls)}`,
+          names[i].padEnd(nameWidth), numbersOf(t),
         )
         return i > 0 ? row : tip(id, row, all.map(([n, x]) => `${n} ${tokens(x.tokens)} tok · ${x.calls} ${callWord(x.calls)}`).join('\n'), all.length > TOP_TOOLS)
       })
@@ -1075,8 +1093,8 @@ export const register: Register = (on, options) => {
     const totalWeight = weighed.reduce((n, o) => n + o.weight, 0)
     const weightRows: RenderChildren[] = []
     if (heaviest !== undefined && heaviest.weight >= 10_000) {
-      const name = `${heaviest.tool}${heaviest.label === '' ? '' : ` ${clip(heaviest.label, 22)}`}`
       const numbers = `  ${tokens(heaviest.tokens)} × ${heaviest.resent} req = ${tokens(heaviest.weight)} tok`
+      const name = clip(`${toolName(heaviest.tool)}${heaviest.label === '' ? '' : ` ${clip(heaviest.label, 22)}`}`, Math.max(6, width - indent.length - numbers.length))
       const byWeight = [...weighed].sort((a, b) => b.weight - a.weight).slice(0, 8)
       weightRows.push(tip(
         'weight',
