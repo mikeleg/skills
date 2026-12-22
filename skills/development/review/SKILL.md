@@ -1,22 +1,23 @@
 ---
 name: review
-description: "Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes: Standards (does the code follow this repo's documented coding standards?) and Spec (does the code match what the originating issue/spec, or the associated Azure DevOps PBI, asked for?). Runs both reviews in parallel sub-agents and reports them side by side. Use when the user wants a two-axis review against standards and spec of a branch, a PR or work-in-progress changes, or asks to \"review since X\"."
+description: "Review the changes since a fixed point (commit, branch, tag, or merge-base) along three axes: Correctness (bugs, security, data loss, scale, missing tests), Standards (does the code follow this repo's documented coding standards?) and Spec (does the code match what the originating issue/spec, or the associated Azure DevOps PBI, asked for?). Runs the three reviews in parallel sub-agents and reports them side by side, with numbered findings and a verdict. Use when the user wants a review of a branch, a PR or work-in-progress changes against correctness, standards and spec, or asks to \"review since X\"."
 argument-hint: "<fixed point> [spec path] [--notes]"
 ---
 
-Copied from Matt Pocock's `code-review` skill (https://github.com/mattpocock/skills, MIT License, Copyright (c) 2026 Matt Pocock; full text in `LICENSE` next to this file). The changes: step 2 also looks for the associated Azure DevOps PBI, and the findings stay inside the code that the change touches (see _Scope_).
+Copied from Matt Pocock's `code-review` skill (https://github.com/mattpocock/skills, MIT License, Copyright (c) 2026 Matt Pocock; full text in `LICENSE` next to this file). The changes: step 2 also looks for the associated Azure DevOps PBI, and the findings stay inside the code that the change touches or breaks (see _Scope_). The Correctness axis, the finding rules of step 4 and the output format of step 5 come from the `ponytail-review` skill of DietrichGebert (https://github.com/DietrichGebert/ponytail, MIT License, Copyright (c) 2026 DietrichGebert; full text in `LICENSE.ponytail` next to this file).
 
 The arguments are: "$ARGUMENTS".
 
 - `--notes`, in any position, turns on the notes outside the PR (see step 5). Without it, the notes are off.
 - Of the other words, the first is the fixed point. The rest is an optional spec path.
 
-Two-axis review of the changes since a fixed point the user supplies:
+Three-axis review of the changes since a fixed point the user supplies:
 
+- **Correctness**: is the logic right, is it safe, does it hold at the expected load, is risky code tested?
 - **Standards**: does the code conform to this repo's documented coding standards?
 - **Spec**: does the code faithfully implement the originating issue / spec?
 
-Both axes run as **parallel sub-agents** so they don't pollute each other's context, then this skill aggregates their findings. Start every sub-agent with a fresh context window.
+All three axes run as **parallel sub-agents** so they don't pollute each other's context, then this skill aggregates their findings. Start every sub-agent with a fresh context window.
 
 The issue tracker should have been provided to you. If not, tell the user to run `/setup-matt-pocock-skills`.
 
@@ -30,7 +31,9 @@ The diff is `git diff --merge-base <fixed-point>` plus the untracked files (`git
 
 The **scope** is the code that the change touches: the hunks of `git diff --merge-base <fixed-point>` plus the untracked files. For a PR, the fixed point is the base branch of the PR, so the scope is the code that the PR adds, changes or removes. A line that the change does not touch is outside the scope, also in a file of the change.
 
-Before going further, confirm the fixed point resolves (`git rev-parse <fixed-point>`) and the diff is non-empty. A bad ref or empty diff should fail here, not inside two parallel sub-agents.
+The scope also holds the code that the change **breaks**: a caller of a function whose signature, return value or behavior the change alters. A problem there comes from the change, so it is a finding of the change.
+
+Before going further, confirm the fixed point resolves (`git rev-parse <fixed-point>`) and the diff is non-empty. A bad ref or empty diff should fail here, not inside the parallel sub-agents.
 
 ### 2. Identify the spec source
 
@@ -73,13 +76,39 @@ Each smell reads *what it is* → *how to fix*; match it against the diff:
 - **Middle Man**: a class or function that mostly just delegates onward. → cut it, call the real target direct.
 - **Refused Bequest**: a subclass or implementer that ignores or overrides most of what it inherits. → drop the inheritance, use composition.
 
-### 4. Spawn both sub-agents in parallel
+### 3b. Find the expected load
 
-Issue both sub-agent calls together, in the foreground, and aggregate the reports they return.
+For the Correctness axis, find the expected load in the repo (README, deploy config): one person running a script, or many users and processes at once. If the repo does not say, choose the most likely load and mark it as an assumption.
 
-Give both sub-agents the scope from step 1 and this rule:
+### 4. Spawn the three sub-agents in parallel
 
-> A finding must point to code in a hunk of the diff. If you see a problem in code that the change does not touch, do not report it as a finding, also when it is in a file of the change. With the notes on, put it in a separate list, "Outside the change", with `path:line` and one line. With the notes off, leave it out. A Spec finding about a missing requirement needs no hunk.
+Issue the three sub-agent calls together, in the foreground, and aggregate the reports they return.
+
+Give each sub-agent the scope from step 1 and these rules:
+
+> **Scope.** A finding must point to code in a hunk of the diff, or to code that the change breaks (a caller of a changed function). If you see a problem in code that the change does not touch and does not break, do not report it as a finding, also when it is in a file of the change. With the notes on, put it in a separate list, "Outside the change", with `path:line` and one line. With the notes off, leave it out. A Spec finding about a missing requirement needs no hunk.
+>
+> **Concrete case.** Every finding needs a concrete case: "this input or situation gives this wrong result", or "this hunk breaks this rule". No case, no finding.
+>
+> **Check before you report.** Read the lines again. Confirm that the caller exists, that the value can really be empty, that the code really is unused.
+>
+> **Shortcuts.** A `shortcut:` comment that names its limit is a decision, not a finding. Report it only if the expected load already crosses that limit.
+>
+> **No taste.** No style preferences, no "consider", no vague worries.
+>
+> **Format.** For each finding give: a short title, `path:line`, the problem with its concrete case, the smallest fix that works (prefer a fix that deletes code), and its group: **Must fix**, **Should fix** or **Nice to have**.
+
+The groups:
+
+- **Must fix**: a bug, a security hole, data loss, a break at the expected load, a hard violation of a documented standard, a missing or wrong requirement.
+- **Should fix**: risky logic without a test, real slowness, a baseline smell with a real cost, scope creep.
+- **Nice to have**: small speed-ups, shorter forms.
+
+**Correctness sub-agent prompt** should include:
+
+- Both diff commands and the commit list.
+- The expected load from step 3b, and whether it is an assumption.
+- The brief: "Read the diff, then the code it touches: the callers of every changed function, the functions it calls, the tests. When a signature, return value or behavior changes, grep every caller. Report: (a) bugs: wrong results, crashes, missed edge cases (empty, zero, last item, rounding, time zones), callers that the change breaks; at every limit, try the values just below and just above it; (b) risks: injection, weak randomness, secrets, missing checks on user input, swallowed errors, writes in the wrong order, no transaction; (c) scale problems at the expected load: check-then-write races, the same work in every process, lists or memory that only grow, a query per item, O(n^2) on big input; (d) risky new logic (a branch, a parser, money, security, data writes, a bug fix) with no test that fails when it breaks. One good test, not coverage."
 
 **Standards sub-agent prompt** should include:
 
@@ -97,23 +126,32 @@ If the spec is missing, skip the Spec sub-agent and note this in the final repor
 
 ### 5. Aggregate
 
-Check each finding against the hunks of the diff. Move each finding about code outside the hunks to the notes. With the notes off, delete it.
+Check each finding against the scope. Move each finding about code outside the hunks, and not broken by the change, to the notes. With the notes off, delete it. Delete each finding without a concrete case.
 
-Present the two reports under `## Standards` and `## Spec` headings, verbatim or lightly cleaned. Do **not** merge or rerank findings, because the two axes are deliberately separate (see _Why two axes_).
+Start with `What this change does:` in two or three sentences.
 
-End with a one-line summary: total findings per axis, and the worst issue _within each axis_ (if any). Don't pick a single winner across axes: that's the reranking the separation exists to prevent.
+Present the three reports under `## Correctness`, `## Standards` and `## Spec` headings. Inside each axis, group the findings under **Must fix**, **Should fix** and **Nice to have**, and skip empty groups. Do **not** merge findings across axes or rerank them across axes, because the axes are deliberately separate (see _Why three axes_).
 
-With `--notes`, add `## Notes outside the PR` after the summary, only if there are any. Merge the "Outside the change" lists of both sub-agents. Write each item as a note, not as a finding: `path:line`, one line, no severity. Do not count the notes in the totals. The notes are not points to close on the PR.
+Number the findings across the whole report, so the user can say "fix 2 and 5". Write each finding with its title, `path:line`, the problem with its concrete case, and the fix. Use plain words: the reader may never have seen this code.
+
+End with:
+
+- A one-line summary: total findings per axis, and the worst issue _within each axis_ (if any). Don't pick a single winner across axes: that's the reranking the separation exists to prevent.
+- `Verdict: Ship.` if there is no **Must fix**, or `Verdict: fix <numbers> first.` with the numbers of the **Must fix** findings.
+- `Not checked:` in one line, if something mattered and you could not check it. Include the expected load if it was an assumption.
+
+With `--notes`, add `## Notes outside the PR` after the summary, only if there are any. Merge the "Outside the change" lists of the sub-agents. Write each item as a note, not as a finding: `path:line`, one line, no severity. Do not count the notes in the totals. The notes are not points to close on the PR.
 
 ## Scope
 
-The review judges the change, not the codebase. A problem in code that the change does not touch is not a finding of the change, also in a file of the change. Otherwise the PR takes in extra work that nobody asked for. With `--notes`, the problem goes to the notes, so the author can open separate work for it. Without it, the review does not report the problem.
+The review judges the change, not the codebase. A problem in code that the change does not touch and does not break is not a finding of the change, also in a file of the change. A caller that the change breaks is a finding, because the change causes the problem. Otherwise the PR takes in extra work that nobody asked for. With `--notes`, the problem goes to the notes, so the author can open separate work for it. Without it, the review does not report the problem.
 
-## Why two axes
+## Why three axes
 
-A change can pass one axis and fail the other:
+A change can pass one axis and fail another:
 
 - Code that follows every standard but implements the wrong thing → **Standards pass, Spec fail.**
 - Code that does exactly what the issue asked but breaks the project's conventions → **Spec pass, Standards fail.**
+- Code that follows the conventions and the spec but crashes on an empty list → **Standards and Spec pass, Correctness fail.**
 
-Reporting them separately stops one axis from masking the other.
+Reporting them separately stops one axis from masking another.
