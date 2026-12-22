@@ -171,4 +171,4 @@ Each skill lives in `skills/<category>/<name>/SKILL.md`, with any reference file
 
 ## License
 
-[MIT](LICENSE). `skills/development/review` is a copy of Matt Pocock's `code-review`, MIT, with its own `LICENSE` file; its Correctness axis and output format come from DietrichGebert's `ponytail-review`, MIT, in `LICENSE.ponytail`.
+[MIT](LICENSE). `skills/development/review` is a copy of Matt Pocock's `code-review`, MIT; its Correctness axis and output format come from DietrichGebert's `ponytail-review`, MIT. Their notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

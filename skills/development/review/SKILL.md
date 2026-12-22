@@ -4,7 +4,7 @@ description: "Review the changes since a fixed point (commit, branch, tag, or me
 argument-hint: "<fixed point> [spec path] [--notes]"
 ---
 
-Copied from Matt Pocock's `code-review` skill (https://github.com/mattpocock/skills, MIT License, Copyright (c) 2026 Matt Pocock; full text in `LICENSE` next to this file). The changes: step 2 also looks for the associated Azure DevOps PBI, and the findings stay inside the code that the change touches or breaks (see _Scope_). The Correctness axis, the finding rules of step 4 and the output format of step 5 come from the `ponytail-review` skill of DietrichGebert (https://github.com/DietrichGebert/ponytail, MIT License, Copyright (c) 2026 DietrichGebert; full text in `LICENSE.ponytail` next to this file).
+Copied from Matt Pocock's `code-review` skill (https://github.com/mattpocock/skills, MIT License, Copyright (c) 2026 Matt Pocock; full text in `THIRD_PARTY_NOTICES.md` at the repo root). The changes: step 2 also looks for the associated Azure DevOps PBI, and the findings stay inside the code that the change touches or breaks (see _Scope_). The Correctness axis, the finding rules of step 4 and the output format of step 5 come from the `ponytail-review` skill of DietrichGebert (https://github.com/DietrichGebert/ponytail, MIT License, Copyright (c) 2026 DietrichGebert; full text in `THIRD_PARTY_NOTICES.md` at the repo root).
 
 The arguments are: "$ARGUMENTS".
 
