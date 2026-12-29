@@ -1,10 +1,15 @@
 ---
 name: reply-draft
-description: Draft a reply to a customer email as an Outlook draft (never sent), using the thread, the user's past replies and the current work (fix, ticket, branch) as context. Use when the user asks to draft/prepare/write a reply to a customer email, e.g. "draft a reply", "reply to the customer", "prepara una bozza di risposta", "rispondi al cliente", "/reply-draft", "/reply-draft 15175".
-argument-hint: "[sender | subject | work item id]"
+description: Draft a reply to a customer email as an Outlook draft, or send it directly with --send after the user confirms, using the thread, the user's past replies and the current work (fix, ticket, branch) as context. Use when the user asks to draft/prepare/write a reply to a customer email, e.g. "draft a reply", "reply to the customer", "prepara una bozza di risposta", "rispondi al cliente", "/reply-draft", "/reply-draft 15175".
+argument-hint: "[sender | subject | work item id] [--send]"
 ---
 
-Prepare a reply draft in Outlook through the Microsoft 365 connector. The draft is never sent: the user reviews and sends it.
+Prepare a reply in Outlook through the Microsoft 365 connector.
+
+- Without `--send`: create a draft. Never send it: the user reviews and sends it.
+- With `--send`, in any position of `$ARGUMENTS`: send the reply directly, without a draft for the user to open (step 4b). Send only after the user confirms in this conversation.
+
+The other words of `$ARGUMENTS` find the email (step 1).
 
 1. **Find the customer email** (`outlook_email_search`, then `read_resource` on `mail:///messages/{id}`):
    - `$ARGUMENTS` is a sender (address or name) or subject text: search with it.
@@ -22,9 +27,17 @@ Prepare a reply draft in Outlook through the Microsoft 365 connector. The draft 
    - Answer every question the customer asked.
    - Concise, no AI-sounding filler. Write the body in the user's voice: read `${CLAUDE_SKILL_DIR}/../../content/brand-voice/SKILL.md`, if that file is there, and run its final pass. The thread's formality, greeting and sign-off still win over it.
    - Close like the user's past replies. If Outlook adds a signature automatically, do not add a signature block: reuse only the closing name line seen in past replies.
-4. **Create the draft**:
+4. **Create the draft** (without `--send`):
    - `outlook_create_reply_all_draft` if the original has recipients other than the user (To/Cc); otherwise `outlook_create_reply_draft`.
    - Body as HTML (`<p>`, `<br>`, `<ul>`/`<li>`, allowed tags only), `bodyType: html`.
-   - Do not send: the user reviews and sends the draft themselves, so never call `outlook_send_draft`.
+   - Do not send: the user reviews and sends the draft themselves. Without `--send`, never call `outlook_send_draft`.
    - If the user asks for changes afterwards, use `outlook_update_draft` on the same draft; do not create a new one.
-5. **Output**: one or two lines with recipient(s), subject and the draft `webLink`, plus any placeholders the user must fill.
+4b. **Send directly** (with `--send`):
+   - If the reply has a placeholder (`[DA CONFERMARE: ...]`, `[TO CONFIRM: ...]`), do not send. Create the draft as in step 4, and tell the user which placeholders to fill.
+   - Show the user, in one message: the recipients (To and Cc, the same as reply-all or reply in step 4), the subject and the full text of the reply.
+   - Ask the user to confirm the send. Wait for the answer. A sent email cannot be recalled.
+   - Send only after an explicit yes in this conversation. A yes from an earlier email does not count.
+   - Send with the connector's tool that sends a reply directly, if it has one. If it has none, create the draft as in step 4 and send it at once with `outlook_send_draft`.
+   - If the user asks for changes, show the new text and ask again.
+   - If the user does not confirm, keep the reply as a draft (step 4) and say so.
+5. **Output**: one or two lines with recipient(s), subject and the draft `webLink`, plus any placeholders the user must fill. After a send: recipient(s), subject and "sent".

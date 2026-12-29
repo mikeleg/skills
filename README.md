@@ -97,7 +97,7 @@ Each skill also works on its own: `shape-it` works in a chat without a codebase.
 | Skill | What it does | Requirements |
 | --- | --- | --- |
 | `log-task-hours` | Logs actual hours on an Azure DevOps work item as a child Task, inferring ticket, hours and title from your Claude Code sessions. Call it with `/mikeleg-skills:log-task-hours [ticket-id]` or `/kowalski:ore`. | Azure CLI with the `azure-devops` extension, Python. Claude Code (reads the `~/.claude/projects` session logs). Organization and assignee come from the Azure CLI defaults (`az devops configure`, `az account show`). |
-| `reply-draft` | Drafts a reply to a customer email as an Outlook draft (never sent), using the thread, your past replies and the current work as context. Call it with `/mikeleg-skills:reply-draft [sender, subject or work item id]` or `/kowalski:email`. | Microsoft 365 connector (Outlook). Optional: Azure CLI to read work items. |
+| `reply-draft` | Drafts a reply to a customer email as an Outlook draft, using the thread, your past replies and the current work as context. With `--send` it sends the reply directly, after it shows you recipients, subject and text and you confirm; a reply with a placeholder still to fill stays a draft. Call it with `/mikeleg-skills:reply-draft [sender, subject or work item id] [--send]` or `/kowalski:email`. | Microsoft 365 connector (Outlook). Optional: Azure CLI to read work items. |
 
 ### Content
 
